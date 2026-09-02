@@ -985,7 +985,16 @@ export default function Home() {
     setLogs(backup.logs);
     setProfileForm(backup.profile);
     setCheckin(backup.checkin);
-    setCheckinRecorded(true);
+    /**
+     * 백업의 checkin 은 형식상 항상 들어 있어서, 그것만으로는 사용자가 실제로
+     * 입력했는지 알 수 없다. 진짜 체크인은 언제나 같은 날짜의 컨디션 기록을
+     * 함께 남기므로 그것을 근거로 삼는다. 없으면 오늘 체크인은 다시 "입력 대기"다.
+     */
+    setCheckinRecorded(
+      backup.romStatusHistory.some(
+        record => record.date === backup.checkin.date
+      )
+    );
     setWeeklyPlan(backup.weeklyPlan);
     setExplorePreferences(backup.explorePreferences);
     setRomStatusHistory(backup.romStatusHistory);

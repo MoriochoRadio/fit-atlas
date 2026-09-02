@@ -103,6 +103,39 @@ describe("Home backup safety", () => {
     expect(within(nav).getByRole("button", { name: "내 프로필" })).toBeTruthy();
   });
 
+  it("does not treat a backup's placeholder check-in as one the user made", async () => {
+    vi.spyOn(window, "confirm").mockImplementation(() => true);
+    render(createElement(Home));
+
+    const input = document
+      .querySelector(".topbar-actions label")
+      ?.querySelector("input[type='file']") as HTMLInputElement;
+    const backup = {
+      version: 5,
+      exportedAt: "2026-08-20T00:00:00.000Z",
+      logs: [],
+      profile: {},
+      checkin: { date: "2026-08-20", energy: 3, sleep: 3, stress: 3, pain: 1 },
+      weeklyPlan: { weekStart: "2026-08-17", goal: "all_round", sessions: [] },
+      explorePreferences: {},
+      // 실제로 체크인한 적이 없으면 컨디션 기록도 비어 있다
+      romStatusHistory: [],
+      atlasInteraction: {},
+    };
+    const file = new File([JSON.stringify(backup)], "backup.json", {
+      type: "application/json",
+    });
+    Object.defineProperty(input, "files", { value: [file] });
+    fireEvent.change(input);
+    await new Promise(resolve => setTimeout(resolve, 60));
+
+    expect(
+      JSON.parse(
+        window.localStorage.getItem("fit-atlas-rom-status-history") ?? "[]"
+      )
+    ).toEqual([]);
+  });
+
   it("asks before an import replaces what is already stored", async () => {
     const confirmSpy = vi
       .spyOn(window, "confirm")
