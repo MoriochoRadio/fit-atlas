@@ -225,6 +225,16 @@ function readAtlasBlockEdit(value: unknown): AtlasBlockEdit | null {
 }
 
 /**
+ * 저장된 값이 없으면 null. 기본 저항 54%를 "사용자가 고른 값"처럼 보여 주지 않기 위해
+ * 실제로 조작한 적이 있는지 구분해야 하는 곳에서 쓴다.
+ */
+export function readStoredAtlasInteraction(): AtlasInteractionPreferences | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(ATLAS_INTERACTION_KEY);
+  return raw === null ? null : readAtlasInteractionPreferences(raw);
+}
+
+/**
  * serialized 를 주면 그 문자열을, 주지 않으면 localStorage 를 읽는다.
  * 백업 파일에서 복원할 때 같은 검증을 다시 쓰기 위해 인자를 받는다.
  */

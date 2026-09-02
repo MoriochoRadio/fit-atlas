@@ -1,3 +1,4 @@
+import { withJosa } from "./josa";
 import type { Exercise, ExerciseDetail } from "./catalogTypes";
 
 export type ExerciseTextGuide = {
@@ -85,7 +86,7 @@ export function getExerciseTextGuide(
       ? supportingMuscles
       : fallbackSupport,
     breathing: getBreathing(exercise.category, exercise.focus),
-    adjustment: `↓ 어렵거나 정렬이 흐트러지면 ${detail.regressions[0] ?? "가동 범위·반복·저항을 줄인 변형"}으로 낮춥니다.`,
+    adjustment: `↓ 어렵거나 정렬이 흐트러지면 ${withJosa(detail.regressions[0] ?? "가동 범위·반복·저항을 줄인 변형", "으로")} 낮춥니다.`,
     stop: `■ ${exercise.warning}`,
   };
 }

@@ -43,8 +43,15 @@ import {
   getRecentLoggedExercises,
 } from "@/lib/logFormDefaults";
 import { getTrackedProgressions } from "@/lib/exerciseProgression";
+import { matchesKeyword } from "@/lib/exerciseFilters";
+import {
+  hasLogFormErrors,
+  validateLogForm,
+  type LogFormErrors,
+} from "@/lib/logFormValidation";
 import { getFilterRelaxations } from "@/lib/filterRelaxation";
 import { goalCopy } from "@/lib/goalCopy";
+import { withJosa } from "@/lib/josa";
 import { sceneByHash, type CinematicScene } from "@/lib/scenes";
 import { HeroScene } from "@/components/scenes/HeroScene";
 import { WellnessScene } from "@/components/scenes/WellnessScene";
@@ -82,6 +89,7 @@ import {
   saveAtlasInteractionPreferences,
   saveAtlasTheme,
   saveAxisVisibility,
+  readStoredAtlasInteraction,
   readStoredCheckin,
   saveLocalCheckin,
   saveLocalExplorePreferences,
@@ -324,6 +332,17 @@ export default function Home() {
    * 오늘 체크인을 실제로 입력했는지. 슬라이더 기본값(3·3·3·1)과 구분해야
    * 앱을 열어 보기만 한 날이 "입력한 날"로 기록되지 않는다.
    */
+  /**
+   * 장비·강도를 실제로 골랐는지. 기본 저항 54%를 사용자가 정한 값처럼
+   * "오늘의 강도"로 보여 주지 않기 위해 구분한다.
+   */
+  const [equipmentChosen, setEquipmentChosen] = useState(
+    () => readStoredAtlasInteraction() !== null
+  );
+  /** 기록 창의 운동 목록을 좁히는 검색어. 990개를 스크롤하지 않게 한다. */
+  const [logExerciseQuery, setLogExerciseQuery] = useState("");
+  /** 저장을 시도한 뒤에만 채운다. 입력 도중에 빨간 글씨가 따라다니지 않게. */
+  const [logErrors, setLogErrors] = useState<LogFormErrors>({});
   const [checkinRecorded, setCheckinRecorded] = useState(() => {
     const stored = readStoredCheckin();
     return (
@@ -476,7 +495,11 @@ export default function Home() {
   }, [sessionDuration, sessionEnvironment, sessionGoal]);
 
   useEffect(() => {
-    if (!logOpen) setLinkedPlanSessionId(null);
+    if (!logOpen) {
+      setLinkedPlanSessionId(null);
+      setLogErrors({});
+      setLogExerciseQuery("");
+    }
   }, [logOpen]);
 
   useEffect(() => {
@@ -819,6 +842,7 @@ export default function Home() {
   };
 
   const startEquipmentSession = () => {
+    setEquipmentChosen(true);
     const selected = equipmentSessionSetup[atlasInteraction.heroEquipment];
     setSessionGoal(selected.goal);
     setAtlasInteraction(current => ({
@@ -984,6 +1008,24 @@ export default function Home() {
     [catalogExercises, exploreFilters, filteredExercises.length]
   );
 
+  /**
+   * 선택 목록은 검색어로 좁힌다. 지금 고른 운동은 검색어와 무관하게 남겨 둬야
+   * select 의 값이 목록에서 사라지지 않는다.
+   */
+  const logExerciseOptions = useMemo(() => {
+    const matched = logExerciseQuery.trim()
+      ? catalogExercises.filter(exercise =>
+          matchesKeyword(exercise, logExerciseQuery)
+        )
+      : catalogExercises;
+    if (matched.some(exercise => exercise.name === form.exercise))
+      return matched;
+    const selected = catalogExercises.find(
+      exercise => exercise.name === form.exercise
+    );
+    return selected ? [selected, ...matched] : matched;
+  }, [catalogExercises, form.exercise, logExerciseQuery]);
+
   const recentLoggedExercises = useMemo(
     () => getRecentLoggedExercises(logs),
     [logs]
@@ -1010,34 +1052,13 @@ export default function Home() {
       intensity: Number(form.intensity),
       ...(distance ? { distance, distanceUnit: form.distanceUnit } : {}),
     };
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || entry.date > today) {
-      toast.error("운동 날짜는 오늘 또는 과거 날짜로 입력해 주세요.");
+    const errors = validateLogForm(form, today);
+    if (hasLogFormErrors(errors)) {
+      setLogErrors(errors);
+      toast.error("표시된 칸을 확인해 주세요.");
       return;
     }
-    if (
-      !Number.isInteger(entry.sets) ||
-      entry.sets < 1 ||
-      entry.sets > 30 ||
-      !Number.isInteger(entry.reps) ||
-      entry.reps < 1 ||
-      entry.reps > 500 ||
-      !Number.isFinite(entry.load) ||
-      entry.load < 0 ||
-      entry.load > 1000 ||
-      !Number.isInteger(entry.minutes) ||
-      entry.minutes < 1 ||
-      entry.minutes > 1440 ||
-      !Number.isInteger(entry.intensity) ||
-      entry.intensity < 1 ||
-      entry.intensity > 10 ||
-      (distance !== undefined &&
-        (!Number.isFinite(distance) ||
-          distance <= 0 ||
-          distance > (form.distanceUnit === "km" ? 500 : 500_000)))
-    ) {
-      toast.error("세트·횟수·시간·강도를 유효한 범위로 입력해 주세요.");
-      return;
-    }
+    setLogErrors({});
     setLogs(current => [entry, ...current]);
     if (linkedPlanSessionId) {
       setWeeklyPlan(current =>
@@ -1526,7 +1547,9 @@ export default function Home() {
           setWeeklyPlan(current =>
             addRomAlternativeToWeeklyPlan(current, exerciseName)
           );
-          toast.success(`${exerciseName}을 오늘의 운동 루틴에 추가했습니다.`);
+          toast.success(
+            `${withJosa(exerciseName, "을")} 오늘의 운동 루틴에 추가했습니다.`
+          );
         },
       }}
     >
@@ -1760,15 +1783,18 @@ export default function Home() {
             atlasInteraction={atlasInteraction}
             onChangeEquipment={equipment => {
               if (atlasInteraction.heroEquipment === equipment) return;
+              setEquipmentChosen(true);
               setAtlasInteraction(current => ({
                 ...current,
                 heroEquipment: equipment,
               }));
               playAtlasTransition("route");
             }}
-            onChangeResistance={resistance =>
-              setAtlasInteraction(current => ({ ...current, resistance }))
-            }
+            onChangeResistance={resistance => {
+              setEquipmentChosen(true);
+              setAtlasInteraction(current => ({ ...current, resistance }));
+            }}
+            intensityChosen={equipmentChosen}
             onStartEquipmentSession={startEquipmentSession}
             onResumeRecentSession={resumeRecentEquipmentSession}
             onStartAllRoundSession={() => {
@@ -2082,6 +2108,21 @@ export default function Home() {
                     onChange={event =>
                       setForm({ ...form, date: event.target.value })
                     }
+                    aria-invalid={logErrors.date ? true : undefined}
+                  />
+                  {logErrors.date && (
+                    <small className="log-field-error" role="alert">
+                      {logErrors.date}
+                    </small>
+                  )}
+                </label>
+                <label>
+                  운동 검색
+                  <input
+                    value={logExerciseQuery}
+                    placeholder="예: 팔굽혀펴기, 허벅지, 스쿼트"
+                    aria-label="기록할 운동 검색"
+                    onChange={event => setLogExerciseQuery(event.target.value)}
                   />
                 </label>
                 <label>
@@ -2090,10 +2131,15 @@ export default function Home() {
                     value={form.exercise}
                     onChange={event => selectLogExercise(event.target.value)}
                   >
-                    {catalogExercises.map(exercise => (
+                    {logExerciseOptions.map(exercise => (
                       <option key={exercise.id}>{exercise.name}</option>
                     ))}
                   </select>
+                  <small className="log-exercise-count">
+                    {logExerciseQuery.trim()
+                      ? `${logExerciseOptions.length}개 일치`
+                      : `${logExerciseOptions.length}개 전체`}
+                  </small>
                 </label>
               </div>
               <div className="form-grid">
@@ -2105,7 +2151,13 @@ export default function Home() {
                     onChange={event =>
                       setForm({ ...form, sets: event.target.value })
                     }
+                    aria-invalid={logErrors.sets ? true : undefined}
                   />
+                  {logErrors.sets && (
+                    <small className="log-field-error" role="alert">
+                      {logErrors.sets}
+                    </small>
+                  )}
                 </label>
                 <label>
                   횟수
@@ -2115,7 +2167,13 @@ export default function Home() {
                     onChange={event =>
                       setForm({ ...form, reps: event.target.value })
                     }
+                    aria-invalid={logErrors.reps ? true : undefined}
                   />
+                  {logErrors.reps && (
+                    <small className="log-field-error" role="alert">
+                      {logErrors.reps}
+                    </small>
+                  )}
                 </label>
                 <label>
                   중량 (kg)
@@ -2125,7 +2183,13 @@ export default function Home() {
                     onChange={event =>
                       setForm({ ...form, load: event.target.value })
                     }
+                    aria-invalid={logErrors.load ? true : undefined}
                   />
+                  {logErrors.load && (
+                    <small className="log-field-error" role="alert">
+                      {logErrors.load}
+                    </small>
+                  )}
                 </label>
                 <label>
                   운동 시간 (분)
@@ -2135,7 +2199,13 @@ export default function Home() {
                     onChange={event =>
                       setForm({ ...form, minutes: event.target.value })
                     }
+                    aria-invalid={logErrors.minutes ? true : undefined}
                   />
+                  {logErrors.minutes && (
+                    <small className="log-field-error" role="alert">
+                      {logErrors.minutes}
+                    </small>
+                  )}
                 </label>
                 <label>
                   거리 · 선택
@@ -2159,6 +2229,11 @@ export default function Home() {
                     <option value="km">km</option>
                     <option value="m">m</option>
                   </select>
+                  {logErrors.distance && (
+                    <small className="log-field-error" role="alert">
+                      {logErrors.distance}
+                    </small>
+                  )}
                 </label>
               </div>
               <label>

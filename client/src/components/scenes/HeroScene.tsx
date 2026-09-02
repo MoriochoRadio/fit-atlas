@@ -30,6 +30,8 @@ type HeroSceneProps = {
   atlasInteraction: AtlasInteractionPreferences;
   onChangeEquipment: (equipment: HeroEquipment) => void;
   onChangeResistance: (resistance: number) => void;
+  /** 사용자가 장비·강도를 실제로 고른 적이 있는지. 기본값을 사실처럼 보이지 않게 한다. */
+  intensityChosen: boolean;
   onStartEquipmentSession: () => void;
   onResumeRecentSession: () => void;
   onStartAllRoundSession: () => void;
@@ -62,6 +64,7 @@ export function HeroScene({
   atlasInteraction,
   onChangeEquipment,
   onChangeResistance,
+  intensityChosen,
   onStartEquipmentSession,
   onResumeRecentSession,
   onStartAllRoundSession,
@@ -126,13 +129,15 @@ export function HeroScene({
           </div>
           <div className="hero-context" aria-label="오늘 운동 상태 요약">
             <article>
-              <span>오늘의 강도</span>
+              <span>{intensityChosen ? "오늘의 강도" : "기본 시작 강도"}</span>
               <b>
                 {machineSessionIntensity.label} · RPE{" "}
                 {machineSessionIntensity.rpe}
               </b>
               <small>
-                {machineSessionIntensity.target} {atlasInteraction.resistance}%
+                {intensityChosen
+                  ? `${machineSessionIntensity.target} ${atlasInteraction.resistance}%`
+                  : "아래에서 장비와 강도를 고르면 반영됩니다"}
               </small>
             </article>
             <article>

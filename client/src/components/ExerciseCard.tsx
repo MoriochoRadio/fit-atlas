@@ -265,17 +265,11 @@ function TextExerciseGuide({
           </div>
         </section>
       )}
-      <ol className="text-guide-sequence">
-        {guide.sequence.map((step, index) => (
-          <li key={step}>
-            <span>0{index + 1}</span>
-            <div>
-              <b>{["시작 자세", "움직임", "마무리 확인"][index]}</b>
-              <p>{step}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
+      {/*
+        guide.sequence 는 [setup[0], cues[0..1], finish] 를 다시 묶은 것이라
+        바로 위 ASCII 도식(같은 문자열을 stage.cue 로 쓴다)과 아래 SETUP·FORM CUES·마무리에
+        모두 그대로 나온다. 같은 문장을 한 카드에서 서너 번 읽게 되므로 여기서는 생략한다.
+      */}
       <div className="text-guide-facts">
         <article>
           <span>◎ 주로 쓰는 근육</span>

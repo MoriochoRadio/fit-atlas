@@ -1,3 +1,4 @@
+import { withJosa } from "./josa";
 import type { AsciiDiagramPresentation } from "./asciiMovementDiagrams";
 
 export type RomRecommendation = {
@@ -35,7 +36,7 @@ export function getRomRecommendation(
   if (presentation.rom === "큼")
     return {
       title: "큰 ROM · 범위보다 제어",
-      intro: `${presentation.jointFocus}가 넓게 움직이는 패턴입니다. 가장 깊은 지점보다 안정적으로 돌아올 수 있는 범위를 우선합니다.`,
+      intro: `${withJosa(presentation.jointFocus, "이")} 넓게 움직이는 패턴입니다. 가장 깊은 지점보다 안정적으로 돌아올 수 있는 범위를 우선합니다.`,
       stretch: [
         "가벼운 반복으로 관절을 데운 뒤, 매 반복에서 호흡이 유지되는 지점까지만 천천히 넓힙니다.",
         "가동 전후에 짧은 보행 또는 부담 없는 관절 움직임으로 반응을 확인합니다.",

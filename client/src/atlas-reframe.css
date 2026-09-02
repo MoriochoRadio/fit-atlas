@@ -1551,3 +1551,78 @@ body {
     padding: 20px 18px;
   }
 }
+
+/* ── 세션 동작: 한 줄에 하나, 대체 운동은 접어 둔다 ───────────────────── */
+.session-movement-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 9px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.session-movement-list li:last-child {
+  border-bottom: 0;
+}
+.session-movement-primary {
+  font-size: 13px;
+  font-weight: 700;
+}
+.session-movement-dose {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: var(--muted-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.session-movement-swap {
+  min-height: 26px;
+  margin-left: auto;
+  padding: 2px 9px;
+  color: var(--accent-text);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.session-movement-swap:hover {
+  border-color: var(--accent);
+}
+.session-movement-alternatives {
+  flex-basis: 100%;
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 2px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f6f8fb;
+  list-style: none;
+}
+.session-movement-alternatives li {
+  padding: 0;
+  border: 0;
+  color: var(--muted-text);
+  font-size: 12px;
+}
+
+/* ── 기록 입력: 칸별 오류 ─────────────────────────────────────────────── */
+.log-field-error {
+  display: block;
+  margin-top: 4px;
+  color: #a5342a;
+  font-size: 11px;
+  font-weight: 600;
+}
+.log-form input[aria-invalid="true"],
+.log-form select[aria-invalid="true"] {
+  border-color: #a5342a;
+}
+.log-exercise-count {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted-text);
+  font-size: 11px;
+}

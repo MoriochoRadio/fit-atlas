@@ -1408,8 +1408,9 @@ describe("Home recovery alternative flow", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("이전 세션 비중 비교")).toBeTruthy()
     );
-    expect(screen.getByLabelText("세션 비중 변화량").textContent).toContain(
-      "%p"
+    // 목표만 바꾸면 30분 세션의 시간 배분은 그대로라, 변화량 대신 그 사실을 알린다.
+    expect(screen.getByLabelText("세션 비중 변화량").textContent).toMatch(
+      /%p|시간 배분은 그대로/
     );
     expect(
       screen.getByRole("button", { name: "이번 주 계획에 추가" })

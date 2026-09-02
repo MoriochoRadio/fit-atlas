@@ -75,3 +75,36 @@ describe("검색어 정규화", () => {
     );
   });
 });
+
+describe("everyday Korean search terms", () => {
+  const catalog = exercises;
+  const count = (keyword: string) =>
+    catalog.filter(exercise => matchesKeyword(exercise, keyword)).length;
+
+  it("finds push-ups by the everyday Korean word", () => {
+    expect(count("팔굽혀펴기")).toBe(count("푸시업"));
+    expect(count("팔굽혀펴기")).toBeGreaterThan(0);
+  });
+
+  it("finds pull-ups, sit-ups and handstands by everyday words", () => {
+    expect(count("턱걸이")).toBeGreaterThan(0);
+    expect(count("윗몸일으키기")).toBeGreaterThan(0);
+    expect(count("물구나무")).toBeGreaterThan(0);
+  });
+
+  it("maps everyday body-part words onto the catalog regions", () => {
+    expect(count("복근")).toBe(count("코어"));
+    expect(count("허벅지")).toBe(count("하체"));
+    expect(count("엉덩이")).toBe(count("둔근"));
+    expect(count("복근")).toBeGreaterThan(0);
+  });
+
+  it("tolerates the common 런닝 misspelling", () => {
+    expect(count("런닝")).toBe(count("러닝"));
+    expect(count("런닝")).toBeGreaterThan(0);
+  });
+
+  it("leaves an unrelated word matching nothing", () => {
+    expect(count("존재하지않는운동")).toBe(0);
+  });
+});

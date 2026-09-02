@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -10,6 +11,11 @@ import {
 } from "lucide-react";
 import { SectionTitle } from "@/components/SectionPrimitives";
 import { SessionComposition } from "@/components/SessionComposition";
+import { withJosa } from "@/lib/josa";
+import {
+  parseSessionMovements,
+  type SessionMovement,
+} from "@/lib/sessionMovement";
 import type { AtlasInteractionPreferences } from "@/lib/localStore";
 import type { CheckinRecommendation, DailyCheckin } from "@/lib/dailyCheckin";
 import type { getPersonalizedProgram } from "@/lib/personalization";
@@ -25,6 +31,43 @@ import type { getWeeklyPlanInsight, WeeklyPlan } from "@/lib/weeklyPlan";
 import { goalCopy } from "@/lib/goalCopy";
 
 type SessionPlan = ReturnType<typeof buildSession>;
+
+/**
+ * 한 자리에 넣을 수 있는 운동이 스무 개 넘는 경우가 있다. 전부 한 줄에 늘어놓으면
+ * 무엇을 하라는 건지 읽히지 않으므로, 한 가지를 앞에 두고 나머지는 접어 둔다.
+ */
+function SessionMovementItem({ movement }: { movement: SessionMovement }) {
+  const [showAlternatives, setShowAlternatives] = useState(false);
+  return (
+    <>
+      <b className="session-movement-primary">{movement.primary}</b>
+      {movement.dose && (
+        <span className="session-movement-dose">{movement.dose}</span>
+      )}
+      {movement.alternatives.length > 0 && (
+        <>
+          <button
+            type="button"
+            className="session-movement-swap"
+            aria-expanded={showAlternatives}
+            onClick={() => setShowAlternatives(current => !current)}
+          >
+            {showAlternatives
+              ? "대체 운동 접기"
+              : `대체 운동 ${movement.alternatives.length}개`}
+          </button>
+          {showAlternatives && (
+            <ul className="session-movement-alternatives">
+              {movement.alternatives.map(alternative => (
+                <li key={alternative}>{alternative}</li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </>
+  );
+}
 
 type SessionSceneProps = {
   goal: keyof typeof goalCopy;
@@ -110,7 +153,7 @@ export function SessionScene({
         <SectionTitle
           eyebrow="PERSONALIZE"
           title="오늘의 움직임을, 당신의 목표에 맞게."
-          description="간단한 목표 선택으로 시작하는 보수적이고 점진적인 운동 제안입니다. 실제 서비스에서는 프로필·운동 이력·피로도까지 반영합니다."
+          description="목표를 고르면 보수적이고 점진적인 시작안을 제안합니다. 저장한 프로필과 오늘 체크인이 있으면 함께 반영합니다."
         />
         <div className="program-grid">
           <div className="program-selector">
@@ -297,8 +340,8 @@ export function SessionScene({
             <p>
               <ShieldCheck size={15} /> {machineSessionIntensity.target}{" "}
               {atlasInteraction.resistance}% · {machineSessionIntensity.label}{" "}
-              RPE {machineSessionIntensity.rpe}가 오늘 기록 기본값에 자동
-              반영됩니다.
+              RPE {withJosa(String(machineSessionIntensity.rpe), "이")} 오늘
+              기록 기본값에 자동 반영됩니다.
             </p>
           </div>
         </section>
@@ -414,9 +457,11 @@ export function SessionScene({
                     <p className="small-label">
                       {block.label} · 약 {block.minutes}분
                     </p>
-                    <ul>
-                      {block.items.map(item => (
-                        <li key={item}>{item}</li>
+                    <ul className="session-movement-list">
+                      {parseSessionMovements(block.items).map(movement => (
+                        <li key={movement.primary}>
+                          <SessionMovementItem movement={movement} />
+                        </li>
                       ))}
                     </ul>
                   </div>

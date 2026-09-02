@@ -2,12 +2,7 @@
 import { createElement } from "react";
 import * as ReactRuntime from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import Home from "./Home";
 
 Object.assign(globalThis, { React: ReactRuntime });

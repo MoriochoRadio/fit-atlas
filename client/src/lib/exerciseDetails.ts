@@ -1,3 +1,4 @@
+import { withJosa } from "./josa";
 import { catalogPage01 } from "./catalogPage01";
 import { catalogPage02 } from "./catalogPage02";
 import { catalogPage03 } from "./catalogPage03";
@@ -38,7 +39,7 @@ function fallbackDetail(exercise: Exercise): ExerciseDetail {
   return {
     setup: [
       "통증 없는 시작 자세와 주변 환경을 먼저 확인합니다.",
-      `${exercise.equipment}을 안정적으로 준비하고 필요한 지지대를 가까이 둡니다.`,
+      `${withJosa(exercise.equipment, "을")} 안정적으로 준비하고 필요한 지지대를 가까이 둡니다.`,
       "낮은 강도와 작은 가동 범위에서 호흡·균형 반응을 확인합니다.",
     ],
     commonMistakes: [

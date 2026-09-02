@@ -1,3 +1,4 @@
+import { withJosa } from "./josa";
 import { catalogPage01 } from "./catalogPage01";
 import { catalogPageByExerciseId } from "./catalogPageIndex";
 import type { CatalogEntry, Exercise } from "./catalogTypes";
@@ -36,7 +37,9 @@ function getModuleEntries(
   const key = `catalogPage${String(pageIndex + 1).padStart(2, "0")}`;
   const entries = module[key];
   if (!Array.isArray(entries))
-    throw new Error(`카탈로그 페이지 ${pageIndex + 1}을 읽지 못했습니다.`);
+    throw new Error(
+      `카탈로그 페이지 ${withJosa(String(pageIndex + 1), "을")} 읽지 못했습니다.`
+    );
   return entries as CatalogEntry[];
 }
 

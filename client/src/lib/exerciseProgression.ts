@@ -1,3 +1,4 @@
+import { withJosa } from "./josa";
 import type { TrainingLog } from "./trainingMetrics";
 
 export type ProgressionPoint = {
@@ -64,7 +65,7 @@ export function getExerciseProgression(
   const unit = usesLoad ? "kg" : "회";
   const summary =
     change === 0
-      ? `${first.date}부터 ${measureLabel} ${valueOf(latest)}${unit}을 유지했습니다.`
+      ? `${first.date}부터 ${measureLabel} ${withJosa(`${valueOf(latest)}${unit}`, "을")} 유지했습니다.`
       : `${first.date} ${valueOf(first)}${unit} → ${latest.date} ${valueOf(latest)}${unit}`;
 
   return {
