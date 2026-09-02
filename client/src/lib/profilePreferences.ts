@@ -1,3 +1,5 @@
+import { readSafetyThresholds, type SafetyThreshold } from "./safetyThresholds";
+
 export type RecoveryContext =
   | "none"
   | "reduced_readiness"
@@ -37,6 +39,8 @@ export type ProfilePreferences = {
   preferredCategory: PreferredCategory;
   preferredEquipment: PreferredEquipment;
   preferredEnvironment: PreferredEnvironment;
+  /** 종목별로 스스로 정해 둔 안전 기준. 통증·부상 이력을 담는 자리다. */
+  safetyThresholds: SafetyThreshold[];
 };
 
 export const defaultProfilePreferences: ProfilePreferences = {
@@ -49,6 +53,7 @@ export const defaultProfilePreferences: ProfilePreferences = {
   preferredCategory: "전체",
   preferredEquipment: "flexible",
   preferredEnvironment: "home",
+  safetyThresholds: [],
 };
 
 export function readProfilePreferences(
@@ -76,6 +81,7 @@ export function readProfilePreferences(
       )
         ? (candidate.preferredEnvironment as PreferredEnvironment)
         : defaultProfilePreferences.preferredEnvironment,
+      safetyThresholds: readSafetyThresholds(candidate.safetyThresholds),
     };
   } catch {
     return defaultProfilePreferences;

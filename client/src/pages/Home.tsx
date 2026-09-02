@@ -52,6 +52,11 @@ import {
 import { getFilterRelaxations } from "@/lib/filterRelaxation";
 import { goalCopy } from "@/lib/goalCopy";
 import { withJosa } from "@/lib/josa";
+import {
+  findSafetyThresholds,
+  MAX_SAFETY_THRESHOLDS,
+  SAFETY_NOTE_MAX_LENGTH,
+} from "@/lib/safetyThresholds";
 import { sceneByHash, type CinematicScene } from "@/lib/scenes";
 import { HeroScene } from "@/components/scenes/HeroScene";
 import { WellnessScene } from "@/components/scenes/WellnessScene";
@@ -341,6 +346,11 @@ export default function Home() {
   );
   /** 기록 창의 운동 목록을 좁히는 검색어. 990개를 스크롤하지 않게 한다. */
   const [logExerciseQuery, setLogExerciseQuery] = useState("");
+  const [thresholdDraft, setThresholdDraft] = useState({
+    exercise: "",
+    loadKg: "",
+    note: "",
+  });
   /** 저장을 시도한 뒤에만 채운다. 입력 도중에 빨간 글씨가 따라다니지 않게. */
   const [logErrors, setLogErrors] = useState<LogFormErrors>({});
   const [checkinRecorded, setCheckinRecorded] = useState(() => {
@@ -986,6 +996,51 @@ export default function Home() {
     saveLocalExplorePreferences(backup.explorePreferences);
     toast.success("백업을 복원했습니다.");
   };
+
+  const addSafetyThreshold = () => {
+    const exercise = thresholdDraft.exercise.trim();
+    const note = thresholdDraft.note.trim();
+    if (!exercise || !note) {
+      toast.error("종목과 안내 문장을 모두 입력해 주세요.");
+      return;
+    }
+    if (profileForm.safetyThresholds.length >= MAX_SAFETY_THRESHOLDS) {
+      toast.error(`안전 기준은 ${MAX_SAFETY_THRESHOLDS}개까지 저장합니다.`);
+      return;
+    }
+    const loadKg = Number(thresholdDraft.loadKg);
+    setProfileForm(current => ({
+      ...current,
+      safetyThresholds: [
+        ...current.safetyThresholds,
+        {
+          id: crypto.randomUUID(),
+          exercise,
+          loadKg:
+            Number.isFinite(loadKg) && loadKg > 0 ? Math.round(loadKg) : 0,
+          note: note.slice(0, SAFETY_NOTE_MAX_LENGTH),
+        },
+      ],
+    }));
+    setThresholdDraft({ exercise: "", loadKg: "", note: "" });
+  };
+
+  const removeSafetyThreshold = (id: string) =>
+    setProfileForm(current => ({
+      ...current,
+      safetyThresholds: current.safetyThresholds.filter(item => item.id !== id),
+    }));
+
+  /** 지금 기록하려는 종목·중량에 걸리는 개인 안전 기준. */
+  const activeSafetyThresholds = useMemo(
+    () =>
+      findSafetyThresholds(
+        profileForm.safetyThresholds,
+        form.exercise,
+        Number(form.load)
+      ),
+    [form.exercise, form.load, profileForm.safetyThresholds]
+  );
 
   const openBlankLog = () => {
     const [lastExercise] = getRecentLoggedExercises(logs, 1);
@@ -2097,6 +2152,17 @@ export default function Home() {
                 )}
               </div>
             )}
+            {activeSafetyThresholds.length > 0 && (
+              <div className="log-safety-notice" role="status">
+                <ShieldCheck size={16} />
+                <div>
+                  <b>내가 정해 둔 확인 사항</b>
+                  {activeSafetyThresholds.map(threshold => (
+                    <p key={threshold.id}>{threshold.note}</p>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="log-form">
               <div className="form-grid">
                 <label>
@@ -2461,6 +2527,87 @@ export default function Home() {
                   </option>
                 </select>
               </label>
+              <section
+                className="safety-threshold-editor"
+                aria-label="종목별 안전 기준"
+              >
+                <p className="small-label">MY SAFETY LIMITS</p>
+                <p className="safety-threshold-help">
+                  통증·부상 이력이 특정 종목과 중량에서만 나타난다면 여기에 적어
+                  두세요. 그 종목을 기록할 때 적어 둔 문장을 다시 보여 줍니다.
+                  진단이 아니라 스스로 남기는 메모입니다.
+                </p>
+                {profileForm.safetyThresholds.length > 0 && (
+                  <ul className="safety-threshold-list">
+                    {profileForm.safetyThresholds.map(threshold => (
+                      <li key={threshold.id}>
+                        <div>
+                          <b>
+                            {threshold.exercise}
+                            {threshold.loadKg > 0
+                              ? ` · ${threshold.loadKg}kg 이상`
+                              : " · 항상"}
+                          </b>
+                          <span>{threshold.note}</span>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`${threshold.exercise} 안전 기준 삭제`}
+                          onClick={() => removeSafetyThreshold(threshold.id)}
+                        >
+                          <X size={14} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="safety-threshold-form">
+                  <label>
+                    종목
+                    <input
+                      value={thresholdDraft.exercise}
+                      placeholder="예: 데드리프트"
+                      onChange={event =>
+                        setThresholdDraft(current => ({
+                          ...current,
+                          exercise: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    중량 기준 (kg · 선택)
+                    <input
+                      inputMode="numeric"
+                      value={thresholdDraft.loadKg}
+                      placeholder="비우면 항상"
+                      onChange={event =>
+                        setThresholdDraft(current => ({
+                          ...current,
+                          loadKg: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    이때 볼 안내
+                    <input
+                      value={thresholdDraft.note}
+                      maxLength={SAFETY_NOTE_MAX_LENGTH}
+                      placeholder="예: 세트 전 골반 정렬과 허리 중립 확인"
+                      onChange={event =>
+                        setThresholdDraft(current => ({
+                          ...current,
+                          note: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                  <button type="button" onClick={addSafetyThreshold}>
+                    기준 추가
+                  </button>
+                </div>
+              </section>
               <button
                 className="dark-button form-submit"
                 onClick={saveProfileSettings}
