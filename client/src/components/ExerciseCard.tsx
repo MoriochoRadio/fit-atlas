@@ -201,11 +201,12 @@ function TextExerciseGuide({
       <div className="text-guide-head">
         <div>
           <p className="small-label">TEXT MOVEMENT MAP</p>
-          <h4>읽으며 따라 하는 자세 지도</h4>
+          <h4>순서를 한눈에 보는 자세 지도</h4>
         </div>
         <span>
-          사진 없이도
-          <br />① → ② → ③
+          단계별 문장은
+          <br />
+          아래 목록에
         </span>
       </div>
       {ascii && (
@@ -255,11 +256,16 @@ function TextExerciseGuide({
                 <span>
                   0{index + 1} · {stage.label}
                 </span>
+                {/*
+                  stage.cue 는 setup[0] 과 cues[0..1] 을 그대로 다시 쓴 문장이라
+                  바로 아래 SETUP·FORM CUES 목록과 겹친다. 같은 문장을 몇 줄 사이에
+                  두 번 읽게 되므로 화면에서는 빼고, 도식만으로는 뜻이 통하지 않는
+                  스크린 리더에는 aria-label 로 그대로 전한다.
+                */}
                 <pre aria-label={`${stage.label} ASCII 도식: ${stage.cue}`}>
                   {stage.art}
                 </pre>
                 <i aria-hidden="true">{presentation.stageArrows[index]}</i>
-                <b>{stage.cue}</b>
               </article>
             ))}
           </div>

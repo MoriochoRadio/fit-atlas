@@ -782,7 +782,9 @@ describe("Home recovery alternative flow", () => {
       within(card!).getByLabelText("맨몸 스쿼트 사진 없는 자세 안내")
     ).toBeTruthy();
     expect(within(card!).getByText("TRAINING BENEFITS")).toBeTruthy();
-    expect(within(card!).getByText("읽으며 따라 하는 자세 지도")).toBeTruthy();
+    expect(
+      within(card!).getByText("순서를 한눈에 보는 자세 지도")
+    ).toBeTruthy();
     expect(within(card!).getByText("◎ 주로 쓰는 근육")).toBeTruthy();
     expect(within(card!).getByText("↔ 호흡")).toBeTruthy();
     expect(within(card!).getByText("↓ 어렵다면")).toBeTruthy();
@@ -823,7 +825,7 @@ describe("Home recovery alternative flow", () => {
       .getByRole("heading", { name: "리버스 런지" })
       .closest("article");
     expect(
-      within(alternativeCard!).getByText("읽으며 따라 하는 자세 지도")
+      within(alternativeCard!).getByText("순서를 한눈에 보는 자세 지도")
     ).toBeTruthy();
   });
 
@@ -1565,21 +1567,19 @@ describe("Home recovery alternative flow", () => {
     const recoveryStages = screen.getByLabelText("회복 프로토콜 단계");
     expect(within(recoveryStages).getByText(/01 \/ 운동 전 준비/)).toBeTruthy();
     expect(within(recoveryStages).getByText(/03 \/ 부하 재개/)).toBeTruthy();
-    const nextSessionRoute =
-      screen.getByLabelText("주간 리포트 다음 세션 경로");
-    expect(
-      within(nextSessionRoute).getByText("01 주간 신호 확인")
-    ).toBeTruthy();
-    expect(within(nextSessionRoute).getByText(/02 .*세션 조절/)).toBeTruthy();
+    // 번호만 붙인 장식 대신, 버튼을 누르면 무엇이 넘어가는지 알려 준다
+    const nextSessionRoute = document.querySelector(".weekly-next-route");
+    expect(nextSessionRoute?.textContent).toContain("세션 설계를 열면");
+    expect(nextSessionRoute?.textContent).toContain("이번 주 목표");
   });
 
   it("feeds a changed weekly goal into the next session design", async () => {
     render(createElement(Home));
     const weeklyGoal = screen.getByRole("group", { name: "이번 주 운동 목표" });
     fireEvent.click(within(weeklyGoal).getByRole("button", { name: "근력" }));
-    expect(
-      screen.getByLabelText("주간 리포트 다음 세션 경로").textContent
-    ).toContain("02 근력 세션 조절");
+    expect(document.querySelector(".weekly-next-route")?.textContent).toContain(
+      "근력"
+    );
     fireEvent.click(screen.getByRole("button", { name: "다음 세션 설계" }));
     await waitFor(() =>
       expect(

@@ -163,16 +163,13 @@ export function WeeklyAtlasDetailReport({
               ))}
             </ol>
           )}
-          <p
-            className="weekly-next-route"
-            aria-label="주간 리포트 다음 세션 경로"
-          >
-            <span>01 주간 신호 확인</span>
-            <span>
-              02{" "}
-              {{ all_round: "전신", strength: "근력", endurance: "심폐" }[goal]}{" "}
-              세션 조절
-            </span>
+          {/* 번호만 붙인 "01 주간 신호 확인 / 02 전신 세션 조절"은 바로 위 안내와
+              아래 버튼이 이미 말한 것을 되풀이할 뿐이었다. 버튼을 누르면 무엇이
+              넘어가는지 알려 주는 편이 실제로 도움이 된다. */}
+          <p className="weekly-next-route">
+            세션 설계를 열면 이번 주 목표(
+            {{ all_round: "전신", strength: "근력", endurance: "심폐" }[goal]}
+            )와 오늘 입력한 컨디션이 함께 적용됩니다.
           </p>
           <button type="button" onClick={onOpenSession}>
             다음 세션 설계

@@ -920,22 +920,10 @@ body {
   color: #245c91;
 }
 .weekly-next-route {
-  display: flex;
-  gap: 6px;
-  margin: 8px 0;
-}
-.weekly-next-route span {
-  padding: 5px 7px;
-  color: #47617b;
-  border: 1px solid #c8d7e4;
-  background: #f5f9fc;
-  font:
-    700 9px "IBM Plex Mono",
-    monospace;
-}
-.weekly-next-route span:last-child {
-  color: #173b61;
-  border-color: #a9c7e2;
+  margin: 8px 0 10px;
+  color: var(--muted-text);
+  font-size: 11px;
+  line-height: 1.6;
 }
 @media (max-width: 700px) {
   .exercise-detail::before {
@@ -1577,7 +1565,8 @@ body {
   font-weight: 600;
 }
 .session-movement-swap {
-  min-height: 26px;
+  /* 손가락으로 누르는 버튼이라 WCAG 2.2 최소 24px 에 여유를 둔다. */
+  min-height: 32px;
   margin-left: auto;
   padding: 2px 9px;
   color: var(--accent-text);
