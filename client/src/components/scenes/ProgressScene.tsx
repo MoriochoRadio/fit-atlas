@@ -33,7 +33,9 @@ type ProgressSceneProps = {
   insights: ReturnType<typeof getInsightSummary>;
   progressions: ExerciseProgression[];
   weeklyVolume: ReturnType<typeof getWeeklyVolume>;
-  maxWeeklyVolume: number;
+  maxWeeklyWork: number;
+  totalReps: number;
+  workMeasure: "load" | "reps";
   fourWeekTrends: ReturnType<typeof getFourWeekTrends>;
   maxFourWeekLoad: number;
   calendarDays: ReturnType<typeof getCalendarDays>;
@@ -56,7 +58,9 @@ export function ProgressScene({
   insights,
   progressions,
   weeklyVolume,
-  maxWeeklyVolume,
+  maxWeeklyWork,
+  totalReps,
+  workMeasure,
   fourWeekTrends,
   maxFourWeekLoad,
   calendarDays,
@@ -101,8 +105,14 @@ export function ProgressScene({
         <div className="metric-row">
           <Metric
             icon={<Dumbbell size={18} />}
-            label="누적 볼륨"
-            value={logs.length ? `${totalVolume.toLocaleString()} kg` : "—"}
+            label={workMeasure === "load" ? "누적 볼륨" : "누적 반복"}
+            value={
+              logs.length
+                ? workMeasure === "load"
+                  ? `${totalVolume.toLocaleString()} kg`
+                  : `${totalReps.toLocaleString()}회`
+                : "—"
+            }
             caption={logs.length ? "기록된 세트 기준" : "기록을 추가해 시작"}
           />
           <Metric
@@ -273,30 +283,50 @@ export function ProgressScene({
           <div className="chart-card">
             <div className="card-title">
               <div>
-                <p className="small-label">WEEKLY VOLUME</p>
-                <h3>최근 7일 볼륨</h3>
+                <p className="small-label">
+                  {workMeasure === "load" ? "WEEKLY VOLUME" : "WEEKLY REPS"}
+                </p>
+                <h3>
+                  {workMeasure === "load" ? "최근 7일 볼륨" : "최근 7일 반복"}
+                </h3>
               </div>
               <BarChart3 size={21} />
             </div>
             {logs.length ? (
-              <div className="volume-bars" aria-label="최근 7일 운동 볼륨">
-                {weeklyVolume.map(item => (
-                  <div
-                    className="volume-column"
-                    key={item.day}
-                    title={`${item.day}: ${item.volume.toLocaleString()} kg`}
-                  >
-                    <i
-                      style={{
-                        height: `${Math.max((item.volume / maxWeeklyVolume) * 100, item.volume ? 7 : 2)}%`,
-                      }}
-                    />
-                    <span>{item.day}</span>
-                    <b>
-                      {item.volume ? `${Math.round(item.volume / 1000)}k` : "·"}
-                    </b>
-                  </div>
-                ))}
+              <div
+                className="volume-bars"
+                aria-label={
+                  workMeasure === "load"
+                    ? "최근 7일 운동 볼륨"
+                    : "최근 7일 운동 반복 수"
+                }
+              >
+                {weeklyVolume.map(item => {
+                  const value =
+                    workMeasure === "load" ? item.volume : item.reps;
+                  const unit = workMeasure === "load" ? "kg" : "회";
+                  return (
+                    <div
+                      className="volume-column"
+                      key={item.day}
+                      title={`${item.day}: ${value.toLocaleString()}${unit}`}
+                    >
+                      <i
+                        style={{
+                          height: `${Math.max((value / maxWeeklyWork) * 100, value ? 7 : 2)}%`,
+                        }}
+                      />
+                      <span>{item.day}</span>
+                      <b>
+                        {value
+                          ? workMeasure === "load"
+                            ? `${Math.round(value / 1000)}k`
+                            : value.toLocaleString()
+                          : "·"}
+                      </b>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <div className="chart-empty">
@@ -336,10 +366,13 @@ export function ProgressScene({
             <h3>개인 최고 기록</h3>
             {Object.keys(pr).length ? (
               <div className="pr-list">
-                {Object.entries(pr).map(([name, value]) => (
+                {Object.entries(pr).map(([name, record]) => (
                   <div key={name}>
                     <span>{name}</span>
-                    <b>{value} kg</b>
+                    <b>
+                      {record.value}
+                      {record.measure === "load" ? " kg" : "회"}
+                    </b>
                   </div>
                 ))}
               </div>

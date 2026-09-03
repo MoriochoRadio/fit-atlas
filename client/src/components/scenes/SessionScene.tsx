@@ -84,6 +84,8 @@ type SessionSceneProps = {
     value: number
   ) => void;
   checkinRecommendation: CheckinRecommendation;
+  /** 오늘 컨디션을 실제로 입력했는지. */
+  checkinRecorded: boolean;
   sessionGoal: SessionGoal;
   onChangeSessionGoal: (goal: SessionGoal) => void;
   sessionEnvironment: SessionEnvironment;
@@ -120,6 +122,7 @@ export function SessionScene({
   checkin,
   onChangeCheckin,
   checkinRecommendation,
+  checkinRecorded,
   sessionGoal,
   onChangeSessionGoal,
   sessionEnvironment,
@@ -219,10 +222,20 @@ export function SessionScene({
           <div className="checkin-head">
             <div>
               <p className="eyebrow">DAILY READINESS · LOCAL ONLY</p>
-              <h3>{checkinRecommendation.title}</h3>
-              <p>{checkinRecommendation.guidance}</p>
+              <h3>
+                {checkinRecorded
+                  ? checkinRecommendation.title
+                  : "아래 네 가지를 입력해 주세요"}
+              </h3>
+              <p>
+                {checkinRecorded
+                  ? checkinRecommendation.guidance
+                  : "입력 전에는 아래 값이 기본값일 뿐이며, 오늘 상태로 기록되지 않습니다."}
+              </p>
             </div>
-            <span>{checkinRecommendation.rpeAdjustment}</span>
+            {checkinRecorded && (
+              <span>{checkinRecommendation.rpeAdjustment}</span>
+            )}
           </div>
           <div className="checkin-controls">
             <label>

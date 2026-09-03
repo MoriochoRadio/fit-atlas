@@ -9,6 +9,8 @@ export type PersonalizationProfile = {
     | "general_health";
   experience: "beginner" | "intermediate" | "advanced";
   recoveryContext: "none" | "reduced_readiness" | "pregnancy_postpartum";
+  /** 프로필에 저장한 선호 장비. 없으면 장비를 가리지 않는다. */
+  preferredEquipment?: "flexible" | "bodyweight" | "basic_home" | "gym";
 };
 
 export type PersonalizedProgram = {
@@ -44,6 +46,42 @@ const basePrograms = {
   },
 } as const;
 
+/**
+ * 목표별 기본 추천은 헬스장 기구를 전제한다. "장비 없이"나 "간단한 홈 장비"를
+ * 저장한 사람에게 바벨·케이블을 권하면 저장한 설정이 아무 의미가 없어지므로,
+ * 같은 움직임 패턴의 장비 없는 대안으로 바꿔 준다.
+ */
+const EQUIPMENT_FREE_SUBSTITUTES: Record<string, string> = {
+  "바벨 백 스쿼트": "맨몸 스쿼트",
+  "시티드 케이블 로우": "인버티드 로우 변형",
+  "덤벨 루마니안 데드리프트": "맨몸 굿모닝",
+  "스테디 사이클": "빠른 걷기",
+  "이지 러닝": "빠른 걷기",
+};
+
+/** 간단한 홈 장비까지는 있는 경우. 밴드·의자 정도는 쓸 수 있다고 본다. */
+const HOME_EQUIPMENT_SUBSTITUTES: Record<string, string> = {
+  "바벨 백 스쿼트": "고블릿 스쿼트",
+  "시티드 케이블 로우": "저항 밴드 로우",
+  "덤벨 루마니안 데드리프트": "덤벨 루마니안 데드리프트",
+  "스테디 사이클": "빠른 걷기",
+  "이지 러닝": "빠른 걷기",
+};
+
+function applyEquipmentPreference(
+  recommendations: string[],
+  preferredEquipment: PersonalizationProfile["preferredEquipment"]
+): string[] {
+  const table =
+    preferredEquipment === "bodyweight"
+      ? EQUIPMENT_FREE_SUBSTITUTES
+      : preferredEquipment === "basic_home"
+        ? HOME_EQUIPMENT_SUBSTITUTES
+        : null;
+  if (!table) return recommendations;
+  return recommendations.map(item => table[item] ?? item);
+}
+
 const experienceSettings = {
   beginner: {
     sessionsPerWeek: "주 2회",
@@ -70,7 +108,10 @@ export function getPersonalizedProgram(
   const lowImpactStart =
     (profile.age !== null && profile.age >= 60) ||
     (profile.weightKg !== null && profile.weightKg >= 100);
-  const recommendations: string[] = [...base.recommendations];
+  const recommendations: string[] = applyEquipmentPreference(
+    [...base.recommendations],
+    profile.preferredEquipment
+  );
   let personalizationNote: string = experience.note;
 
   if (lowImpactStart) {

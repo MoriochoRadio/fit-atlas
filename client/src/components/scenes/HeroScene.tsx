@@ -32,6 +32,8 @@ type HeroSceneProps = {
   onChangeResistance: (resistance: number) => void;
   /** 사용자가 장비·강도를 실제로 고른 적이 있는지. 기본값을 사실처럼 보이지 않게 한다. */
   intensityChosen: boolean;
+  /** 오늘 컨디션을 실제로 입력했는지. */
+  checkinRecorded: boolean;
   onStartEquipmentSession: () => void;
   onResumeRecentSession: () => void;
   onStartAllRoundSession: () => void;
@@ -65,6 +67,7 @@ export function HeroScene({
   onChangeEquipment,
   onChangeResistance,
   intensityChosen,
+  checkinRecorded,
   onStartEquipmentSession,
   onResumeRecentSession,
   onStartAllRoundSession,
@@ -205,9 +208,10 @@ export function HeroScene({
                 }
               </span>
               <small className="session-route-description">
-                {atlasRoute.description} · {machineSessionIntensity.target}{" "}
-                {atlasInteraction.resistance}% · {machineSessionIntensity.label}{" "}
-                RPE {machineSessionIntensity.rpe}
+                {atlasRoute.description}
+                {intensityChosen
+                  ? ` · ${machineSessionIntensity.target} ${atlasInteraction.resistance}% · ${machineSessionIntensity.label} RPE ${machineSessionIntensity.rpe}`
+                  : ""}
               </small>
 
               <div
@@ -415,11 +419,21 @@ export function HeroScene({
           <p className="eyebrow">TODAY'S READINESS</p>
           <div className="today-command-title">
             <Brain size={21} />
-            <h2>{checkinRecommendation.title}</h2>
+            {/* 체크인 전에는 기본값에서 나온 판정을 사실처럼 보여 주지 않는다. */}
+            <h2>
+              {checkinRecorded
+                ? checkinRecommendation.title
+                : "오늘 컨디션을 아직 모릅니다"}
+            </h2>
           </div>
-          <p>{checkinRecommendation.guidance}</p>
+          <p>
+            {checkinRecorded
+              ? checkinRecommendation.guidance
+              : "에너지·수면·스트레스·통증을 입력하면 오늘의 세션 강도를 그에 맞춰 안내합니다."}
+          </p>
           <button className="dark-button" onClick={() => onNavigate("session")}>
-            오늘의 기준 확인 <ArrowRight size={15} />
+            {checkinRecorded ? "오늘의 기준 확인" : "컨디션 입력하기"}{" "}
+            <ArrowRight size={15} />
           </button>
         </div>
         <div className="today-command-meta">

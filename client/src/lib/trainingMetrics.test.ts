@@ -4,6 +4,8 @@ import {
   getDistanceKm,
   getFourWeekTrends,
   getPersonalRecords,
+  getTotalReps,
+  getWorkMeasure,
   getTotalMinutes,
   getTotalVolume,
   getWeeklyVolume,
@@ -47,9 +49,10 @@ describe("training metrics", () => {
   it("calculates volume, time, and personal records locally", () => {
     expect(getTotalVolume(logs)).toBe(1710);
     expect(getTotalMinutes(logs)).toBe(85);
+    // 맨몸 종목은 "0 kg" 대신 한 세션 최다 반복으로 남는다
     expect(getPersonalRecords(logs)).toEqual({
-      "바벨 백 스쿼트": 50,
-      푸시업: 0,
+      "바벨 백 스쿼트": { measure: "load", value: 50 },
+      푸시업: { measure: "reps", value: 30 },
     });
   });
 
@@ -98,5 +101,74 @@ describe("training metrics", () => {
       distanceKm: 6,
       load: 688,
     });
+  });
+});
+
+describe("bodyweight-only training", () => {
+  const bodyweight: TrainingLog[] = [
+    {
+      id: "1",
+      date: "2026-09-01",
+      exercise: "푸시업",
+      sets: 3,
+      reps: 12,
+      load: 0,
+      minutes: 20,
+      intensity: 6,
+    },
+    {
+      id: "2",
+      date: "2026-09-02",
+      exercise: "푸시업",
+      sets: 4,
+      reps: 15,
+      load: 0,
+      minutes: 22,
+      intensity: 6,
+    },
+  ];
+  const withLoad: TrainingLog[] = [
+    ...bodyweight,
+    {
+      id: "3",
+      date: "2026-09-03",
+      exercise: "바벨 백 스쿼트",
+      sets: 3,
+      reps: 5,
+      load: 80,
+      minutes: 30,
+      intensity: 7,
+    },
+  ];
+
+  it("reads a load-free history by repetitions", () => {
+    expect(getWorkMeasure(bodyweight)).toBe("reps");
+    expect(getTotalReps(bodyweight)).toBe(96);
+  });
+
+  it("switches back to load as soon as any weight is recorded", () => {
+    expect(getWorkMeasure(withLoad)).toBe("load");
+  });
+
+  it("keeps the conventional 볼륨 wording until something is actually logged", () => {
+    expect(getWorkMeasure([])).toBe("load");
+    expect(getTotalReps([])).toBe(0);
+  });
+
+  it("records a bodyweight best as its biggest session, not 0 kg", () => {
+    const records = getPersonalRecords(bodyweight);
+    expect(records["푸시업"]).toEqual({ measure: "reps", value: 60 });
+  });
+
+  it("keeps using weight for an exercise that was ever loaded", () => {
+    const records = getPersonalRecords(withLoad);
+    expect(records["바벨 백 스쿼트"]).toEqual({ measure: "load", value: 80 });
+    expect(records["푸시업"].measure).toBe("reps");
+  });
+
+  it("counts repetitions per day for the weekly chart", () => {
+    const week = getWeeklyVolume(bodyweight, new Date("2026-09-03T12:00:00Z"));
+    expect(week.reduce((sum, day) => sum + day.reps, 0)).toBe(96);
+    expect(week.reduce((sum, day) => sum + day.volume, 0)).toBe(0);
   });
 });

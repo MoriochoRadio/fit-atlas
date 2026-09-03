@@ -70,7 +70,9 @@ import {
   getFourWeekTrends,
   getPersonalRecords,
   getTotalMinutes,
+  getTotalReps,
   getTotalVolume,
+  getWorkMeasure,
   getWeeklyVolume,
   type TrainingLog,
 } from "@/lib/trainingMetrics";
@@ -697,12 +699,21 @@ export default function Home() {
       | "none"
       | "reduced_readiness"
       | "pregnancy_postpartum",
+    preferredEquipment: profileForm.preferredEquipment,
   });
   const routine = getRoutineTemplate(routineGoal);
   const weeklyVolume = useMemo(() => getWeeklyVolume(logs), [logs]);
   const fourWeekTrends = useMemo(() => getFourWeekTrends(logs), [logs]);
   const maxFourWeekLoad = Math.max(...fourWeekTrends.map(item => item.load), 1);
-  const maxWeeklyVolume = Math.max(...weeklyVolume.map(item => item.volume), 1);
+  /** 기록에 중량이 하나도 없으면 볼륨이 전부 0 이라 반복 수로 읽는다. */
+  const workMeasure = getWorkMeasure(logs);
+  const totalReps = getTotalReps(logs);
+  const maxWeeklyWork = Math.max(
+    ...weeklyVolume.map(item =>
+      workMeasure === "load" ? item.volume : item.reps
+    ),
+    1
+  );
   const calendarDays = useMemo(() => getCalendarDays(logs), [logs]);
   const totalVolume = getTotalVolume(logs);
   const totalMinutes = getTotalMinutes(logs);
@@ -1082,12 +1093,13 @@ export default function Home() {
           matchesKeyword(exercise, logExerciseQuery)
         )
       : catalogExercises;
-    if (matched.some(exercise => exercise.name === form.exercise))
-      return matched;
-    const selected = catalogExercises.find(
-      exercise => exercise.name === form.exercise
-    );
-    return selected ? [selected, ...matched] : matched;
+    const selected =
+      matched.some(exercise => exercise.name === form.exercise) ||
+      !form.exercise
+        ? null
+        : (catalogExercises.find(exercise => exercise.name === form.exercise) ??
+          null);
+    return { matched, selected };
   }, [catalogExercises, form.exercise, logExerciseQuery]);
 
   const recentLoggedExercises = useMemo(
@@ -1871,6 +1883,7 @@ export default function Home() {
             atlasPerformance={atlasPerformance}
             atlasSignalSummary={atlasSignalSummary}
             checkinRecommendation={checkinRecommendation}
+            checkinRecorded={checkinRecorded}
             catalogStats={catalogStats}
             logCount={logs.length}
             sessionGoal={sessionGoal}
@@ -1913,6 +1926,7 @@ export default function Home() {
               }));
             }}
             checkinRecommendation={checkinRecommendation}
+            checkinRecorded={checkinRecorded}
             sessionGoal={sessionGoal}
             onChangeSessionGoal={setSessionGoal}
             sessionEnvironment={sessionEnvironment}
@@ -2056,7 +2070,9 @@ export default function Home() {
             insights={insights}
             progressions={exerciseProgressions}
             weeklyVolume={weeklyVolume}
-            maxWeeklyVolume={maxWeeklyVolume}
+            maxWeeklyWork={maxWeeklyWork}
+            totalReps={totalReps}
+            workMeasure={workMeasure}
             fourWeekTrends={fourWeekTrends}
             maxFourWeekLoad={maxFourWeekLoad}
             calendarDays={calendarDays}
@@ -2206,14 +2222,29 @@ export default function Home() {
                     value={form.exercise}
                     onChange={event => selectLogExercise(event.target.value)}
                   >
-                    {logExerciseOptions.map(exercise => (
-                      <option key={exercise.id}>{exercise.name}</option>
-                    ))}
+                    {/* 지금 고른 종목이 검색과 안 맞아도 select 값은 살아 있어야 하므로
+                        따로 묶어 두되, 검색 결과와 섞이지 않게 한다. */}
+                    {logExerciseOptions.selected && (
+                      <optgroup label="지금 선택">
+                        <option>{logExerciseOptions.selected.name}</option>
+                      </optgroup>
+                    )}
+                    {logExerciseQuery.trim() ? (
+                      <optgroup label="검색 결과">
+                        {logExerciseOptions.matched.map(exercise => (
+                          <option key={exercise.id}>{exercise.name}</option>
+                        ))}
+                      </optgroup>
+                    ) : (
+                      logExerciseOptions.matched.map(exercise => (
+                        <option key={exercise.id}>{exercise.name}</option>
+                      ))
+                    )}
                   </select>
                   <small className="log-exercise-count">
                     {logExerciseQuery.trim()
-                      ? `${logExerciseOptions.length}개 일치`
-                      : `${logExerciseOptions.length}개 전체`}
+                      ? `${logExerciseOptions.matched.length}개 일치`
+                      : `${logExerciseOptions.matched.length}개 전체`}
                   </small>
                 </label>
               </div>
