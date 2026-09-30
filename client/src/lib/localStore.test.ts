@@ -579,3 +579,25 @@ describe("damaged workout records", () => {
     expect(readTrainingLogs()).toEqual([valid]);
   });
 });
+
+describe("renamed exercises in stored logs", () => {
+  it("reads a log under the corrected exercise name so it stays linked to the catalog", () => {
+    const storage = installLocalStorage();
+    storage.setItem(
+      "fit-atlas-logs",
+      JSON.stringify([
+        {
+          id: "old-name",
+          date: "2026-09-01",
+          exercise: "케이블 로우 로우",
+          sets: 2,
+          reps: 10,
+          load: 15,
+          minutes: 12,
+          intensity: 5,
+        },
+      ])
+    );
+    expect(readTrainingLogs()[0].exercise).toBe("낮은 케이블 로우");
+  });
+});

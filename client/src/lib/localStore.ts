@@ -21,6 +21,7 @@ import {
 } from "./explorePreferences";
 import { readRomStatusHistory, type RomStatusRecord } from "./romStatusHistory";
 import { toLocalDateKey } from "./localDate";
+import { renamedExerciseNames } from "./catalogRenames";
 
 const LOGS_KEY = "fit-atlas-logs";
 const PROFILE_KEY = "fit-atlas-profile";
@@ -139,7 +140,7 @@ function readTrainingLog(value: unknown, index: number): TrainingLog | null {
         ? entry.id
         : `restored-${entry.date}-${index}`,
     date: entry.date,
-    exercise: entry.exercise,
+    exercise: renamedExerciseNames.get(entry.exercise) ?? entry.exercise,
     sets: count(entry.sets),
     reps: count(entry.reps),
     load: count(entry.load),

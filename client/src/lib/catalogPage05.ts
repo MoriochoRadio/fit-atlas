@@ -1033,7 +1033,7 @@ export const catalogPage05: CatalogEntry[] = [
   {
     exercise: {
       id: "cable-low-row-easy",
-      name: "케이블 로우 로우",
+      name: "낮은 케이블 로우",
       englishName: "Cable Low Row",
       category: "헬스기구",
       regions: ["등", "어깨", "팔"],
@@ -1054,12 +1054,12 @@ export const catalogPage05: CatalogEntry[] = [
     },
     detail: {
       setup: [
-        "케이블 로우 로우 전 장비·바닥·주변 공간 확인",
+        "낮은 케이블 로우 전 장비·바닥·주변 공간 확인",
         "통증 없는 쉬운 범위",
         "낮은 강도의 리허설",
       ],
       finish:
-        "케이블 로우 로우를 마친 뒤 호흡을 정리하고 관절·균형·통증 반응을 확인합니다.",
+        "낮은 케이블 로우를 마친 뒤 호흡을 정리하고 관절·균형·통증 반응을 확인합니다.",
       commonMistakes: [
         "반동 또는 과도한 속도",
         "정렬이 무너진 범위 고집",
