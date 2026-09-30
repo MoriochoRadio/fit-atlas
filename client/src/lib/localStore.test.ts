@@ -23,6 +23,7 @@ import {
 import { defaultExplorePreferences } from "./explorePreferences";
 import { defaultProfilePreferences } from "./profilePreferences";
 import { createWeeklyPlan } from "./weeklyPlan";
+import { getTotalMinutes } from "./trainingMetrics";
 
 function installLocalStorage() {
   const values = new Map<string, string>();
@@ -517,5 +518,64 @@ describe("local backup format", () => {
       recentExerciseIds: [],
       filterPresets: [],
     });
+  });
+});
+
+describe("damaged workout records", () => {
+  const valid = {
+    id: "ok",
+    date: "2026-09-01",
+    exercise: "푸시업",
+    sets: 3,
+    reps: 10,
+    load: 0,
+    minutes: 20,
+    intensity: 5,
+  };
+
+  it("drops entries that are not records instead of crashing the app", () => {
+    const restored = parseBackup(
+      JSON.stringify({
+        version: 5,
+        logs: [null, 7, "x", [], { exercise: "날짜 없음" }, valid],
+        profile: {},
+        checkin: {},
+        weeklyPlan: {},
+      })
+    );
+    expect(restored.logs).toEqual([valid]);
+    expect(getTotalMinutes(restored.logs)).toBe(20);
+  });
+
+  it("reads numbers written as text as numbers, so totals add instead of concatenating", () => {
+    const restored = parseBackup(
+      JSON.stringify({
+        version: 5,
+        logs: [
+          { ...valid, id: "a", minutes: "20", sets: "3", distance: "2.5" },
+          { ...valid, id: "b", minutes: 15, load: "abc", intensity: -4 },
+        ],
+        profile: {},
+        checkin: {},
+        weeklyPlan: {},
+      })
+    );
+    expect(getTotalMinutes(restored.logs)).toBe(35);
+    expect(restored.logs[0]).toMatchObject({
+      sets: 3,
+      minutes: 20,
+      distance: 2.5,
+      distanceUnit: "km",
+    });
+    expect(restored.logs[1]).toMatchObject({ load: 0, intensity: 0 });
+  });
+
+  it("does not keep crashing on records already damaged in this browser", () => {
+    const storage = installLocalStorage();
+    storage.setItem(
+      "fit-atlas-logs",
+      JSON.stringify([null, { ...valid, minutes: "20" }, { id: "no-date" }])
+    );
+    expect(readTrainingLogs()).toEqual([valid]);
   });
 });

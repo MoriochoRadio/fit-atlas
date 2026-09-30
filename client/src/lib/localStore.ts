@@ -105,10 +105,70 @@ export type FitAtlasBackup = {
   atlasInteraction: AtlasInteractionPreferences;
 };
 
+/** 숫자 또는 숫자로 읽히는 문자열만 받는다. "20"을 그대로 두면 합계가 "020"처럼 이어 붙는다. */
+function readLogNumber(value: unknown): number | undefined {
+  const number =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : Number.NaN;
+  return Number.isFinite(number) ? number : undefined;
+}
+
+/**
+ * 운동 기록 한 건을 검증한다. 날짜·종목이 없으면 기록으로 볼 수 없어 버리고,
+ * 읽을 수 없는 숫자 칸은 0으로 둔다(날짜·종목이 있는 기록은 잃지 않는다).
+ * 예전에는 배열인지만 봐서 [null] 같은 백업을 가져오면 합계 계산에서 앱이 멈췄고,
+ * 그 값이 저장소에 남아 새로고침해도 계속 뜨지 않았다.
+ */
+function readTrainingLog(value: unknown, index: number): TrainingLog | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const entry = value as Record<string, unknown>;
+  if (
+    typeof entry.date !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) ||
+    typeof entry.exercise !== "string" ||
+    entry.exercise.trim() === ""
+  )
+    return null;
+  const count = (field: unknown) => Math.max(0, readLogNumber(field) ?? 0);
+  const log: TrainingLog = {
+    id:
+      typeof entry.id === "string" && entry.id !== ""
+        ? entry.id
+        : `restored-${entry.date}-${index}`,
+    date: entry.date,
+    exercise: entry.exercise,
+    sets: count(entry.sets),
+    reps: count(entry.reps),
+    load: count(entry.load),
+    minutes: count(entry.minutes),
+    intensity: count(entry.intensity),
+  };
+  const distance = readLogNumber(entry.distance);
+  if (distance !== undefined && distance > 0) {
+    log.distance = distance;
+    log.distanceUnit = entry.distanceUnit === "m" ? "m" : "km";
+  }
+  const distanceKm = readLogNumber(entry.distanceKm);
+  if (distanceKm !== undefined && distanceKm > 0) log.distanceKm = distanceKm;
+  return log;
+}
+
+function readTrainingLogList(value: unknown): TrainingLog[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item, index) => {
+    const log = readTrainingLog(item, index);
+    return log ? [log] : [];
+  });
+}
+
 export function readTrainingLogs(): TrainingLog[] {
   try {
-    const value = JSON.parse(window.localStorage.getItem(LOGS_KEY) ?? "[]");
-    return Array.isArray(value) ? value : [];
+    return readTrainingLogList(
+      JSON.parse(window.localStorage.getItem(LOGS_KEY) ?? "[]")
+    );
   } catch {
     return [];
   }
@@ -428,7 +488,7 @@ export function parseBackup(serialized: string): FitAtlasBackup {
   return {
     version: 5,
     exportedAt: typeof value.exportedAt === "string" ? value.exportedAt : "",
-    logs: value.logs as TrainingLog[],
+    logs: readTrainingLogList(value.logs),
     profile: readProfilePreferences(JSON.stringify(value.profile)),
     checkin: readDailyCheckin(
       JSON.stringify(value.checkin ?? defaultDailyCheckin)

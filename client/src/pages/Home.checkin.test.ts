@@ -4,6 +4,7 @@ import * as ReactRuntime from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import Home from "./Home";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import { toLocalDateKey } from "@/lib/localDate";
 
 Object.assign(globalThis, { React: ReactRuntime });
@@ -167,6 +168,65 @@ describe("Home backup safety", () => {
 
     expect(confirmSpy).toHaveBeenCalled();
     confirmSpy.mockRestore();
+  });
+
+  it("keeps running after importing a backup with damaged workout records", async () => {
+    vi.spyOn(window, "confirm").mockImplementation(() => true);
+    render(createElement(ErrorBoundary, null, createElement(Home)));
+
+    const input = document
+      .querySelector(".topbar-actions label")
+      ?.querySelector("input[type='file']") as HTMLInputElement;
+    const backup = {
+      version: 5,
+      logs: [
+        null,
+        {
+          id: "text-minutes",
+          date: "2026-08-20",
+          exercise: "푸시업",
+          sets: "2",
+          reps: "10",
+          load: "0",
+          minutes: "20",
+          intensity: "5",
+        },
+      ],
+      profile: {},
+      checkin: {},
+      weeklyPlan: {},
+    };
+    const file = new File([JSON.stringify(backup)], "backup.json", {
+      type: "application/json",
+    });
+    Object.defineProperty(input, "files", { value: [file] });
+    fireEvent.change(input);
+    await new Promise(resolve => setTimeout(resolve, 60));
+
+    expect(document.querySelector(".topbar")).not.toBeNull();
+    expect(document.body.textContent).not.toContain(
+      "화면을 표시하지 못했습니다"
+    );
+    expect(
+      JSON.parse(window.localStorage.getItem("fit-atlas-logs") ?? "[]")
+    ).toEqual([
+      {
+        id: "text-minutes",
+        date: "2026-08-20",
+        exercise: "푸시업",
+        sets: 2,
+        reps: 10,
+        load: 0,
+        minutes: 20,
+        intensity: 5,
+      },
+    ]);
+  });
+
+  it("opens even when this browser already holds damaged workout records", () => {
+    window.localStorage.setItem("fit-atlas-logs", "[null]");
+    render(createElement(ErrorBoundary, null, createElement(Home)));
+    expect(document.querySelector(".topbar")).not.toBeNull();
   });
 });
 
