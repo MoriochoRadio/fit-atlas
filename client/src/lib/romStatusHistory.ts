@@ -1,5 +1,6 @@
 import type { DailyCheckin } from "./dailyCheckin";
 import { getRomReadinessRecommendation } from "./romReadiness";
+import { toLocalDateKey } from "./localDate";
 
 export type RomStatusRecord = Pick<
   DailyCheckin,
@@ -56,7 +57,7 @@ export function getCurrentWeekRomStatus(
   return Array.from({ length: 7 }, (_, index) => {
     const date = new Date(start);
     date.setDate(start.getDate() + index);
-    const key = date.toISOString().slice(0, 10);
+    const key = toLocalDateKey(date);
     return {
       date: key,
       label: ["월", "화", "수", "목", "금", "토", "일"][index],
@@ -87,8 +88,8 @@ export function getFourWeekRomStatus(
     start.setDate(currentWeekStart.getDate() - (3 - index) * 7);
     const end = new Date(start);
     end.setDate(start.getDate() + 6);
-    const startKey = start.toISOString().slice(0, 10);
-    const endKey = end.toISOString().slice(0, 10);
+    const startKey = toLocalDateKey(start);
+    const endKey = toLocalDateKey(end);
     const matches = records.filter(
       record => record.date >= startKey && record.date <= endKey
     );

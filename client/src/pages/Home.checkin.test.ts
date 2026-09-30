@@ -4,6 +4,7 @@ import * as ReactRuntime from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import Home from "./Home";
+import { toLocalDateKey } from "@/lib/localDate";
 
 Object.assign(globalThis, { React: ReactRuntime });
 
@@ -69,7 +70,7 @@ describe("Home daily check-in", () => {
   });
 
   it("keeps a check-in saved on an earlier visit", () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = toLocalDateKey();
     window.localStorage.setItem(
       "fit-atlas-daily-checkin",
       JSON.stringify({ date: today, energy: 2, sleep: 2, stress: 4, pain: 3 })
@@ -166,5 +167,47 @@ describe("Home backup safety", () => {
 
     expect(confirmSpy).toHaveBeenCalled();
     confirmSpy.mockRestore();
+  });
+});
+
+describe("Home check-in date in the user's time zone", () => {
+  const originalTimeZone = process.env.TZ;
+
+  beforeEach(() => {
+    // 한국 시간 2026-10-01(목) 07:00 = UTC 2026-09-30 22:00
+    process.env.TZ = "Asia/Seoul";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-30T22:00:00.000Z"));
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "#top");
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      value: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    if (originalTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimeZone;
+  });
+
+  it("does not take yesterday's check-in as today's in the early morning", () => {
+    window.localStorage.setItem(
+      "fit-atlas-daily-checkin",
+      JSON.stringify({
+        date: "2026-09-30",
+        energy: 2,
+        sleep: 2,
+        stress: 4,
+        pain: 3,
+      })
+    );
+    render(createElement(Home));
+
+    expect(document.querySelector(".today-command-title h2")?.textContent).toBe(
+      "오늘 컨디션을 아직 모릅니다"
+    );
   });
 });

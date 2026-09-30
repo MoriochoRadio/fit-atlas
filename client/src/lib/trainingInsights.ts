@@ -1,19 +1,16 @@
 import type { Exercise } from "./catalogTypes";
 import { getDistanceKm, getVolume, type TrainingLog } from "./trainingMetrics";
+import { toLocalDateKey } from "./localDate";
 
 const DAY_MS = 86_400_000;
-
-function isoDay(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
 
 export function getTrainingLoad(
   logs: TrainingLog[],
   referenceDate = new Date()
 ) {
   const start = new Date(referenceDate.getTime() - 6 * DAY_MS);
-  const startKey = isoDay(start);
-  const endKey = isoDay(referenceDate);
+  const startKey = toLocalDateKey(start);
+  const endKey = toLocalDateKey(referenceDate);
   const current = logs.filter(
     log => log.date >= startKey && log.date <= endKey
   );
@@ -36,7 +33,9 @@ export function getConsistency(
   const days = new Set(
     logs
       .filter(
-        log => log.date >= isoDay(start) && log.date <= isoDay(referenceDate)
+        log =>
+          log.date >= toLocalDateKey(start) &&
+          log.date <= toLocalDateKey(referenceDate)
       )
       .map(log => log.date)
   );
@@ -78,8 +77,8 @@ export function getAerobicIntensityInsight(
   const start = new Date(referenceDate.getTime() - 6 * DAY_MS);
   const aerobic = logs.filter(
     log =>
-      log.date >= isoDay(start) &&
-      log.date <= isoDay(referenceDate) &&
+      log.date >= toLocalDateKey(start) &&
+      log.date <= toLocalDateKey(referenceDate) &&
       ["러닝", "유산소"].includes(nameMap.get(log.exercise)?.category ?? "")
   );
   if (aerobic.length === 0)
@@ -156,9 +155,11 @@ export function getExerciseTrend(
   logs.forEach(log => {
     const score = Math.max(getVolume(log), log.minutes * log.intensity);
     const current =
-      log.date >= isoDay(currentStart) && log.date <= isoDay(referenceDate);
+      log.date >= toLocalDateKey(currentStart) &&
+      log.date <= toLocalDateKey(referenceDate);
     const previous =
-      log.date >= isoDay(previousStart) && log.date <= isoDay(previousEnd);
+      log.date >= toLocalDateKey(previousStart) &&
+      log.date <= toLocalDateKey(previousEnd);
     if (!current && !previous) return;
     const entry = totals.get(log.exercise) ?? { current: 0, previous: 0 };
     entry.current += current ? score : 0;
@@ -199,7 +200,9 @@ export function getConsecutiveDayStreak(
 ) {
   const eligibleDays = Array.from(
     new Set(
-      logs.filter(log => log.date <= isoDay(referenceDate)).map(log => log.date)
+      logs
+        .filter(log => log.date <= toLocalDateKey(referenceDate))
+        .map(log => log.date)
     )
   )
     .sort()
@@ -207,10 +210,10 @@ export function getConsecutiveDayStreak(
   if (eligibleDays.length === 0)
     return { days: 0, label: "운동 기록을 시작하면 연속일을 확인합니다." };
   let days = 1;
-  let cursor = new Date(`${eligibleDays[0]}T12:00:00.000Z`);
+  let cursor = new Date(`${eligibleDays[0]}T12:00:00`);
   for (let index = 1; index < eligibleDays.length; index += 1) {
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
-    if (isoDay(cursor) !== eligibleDays[index]) break;
+    cursor.setDate(cursor.getDate() - 1);
+    if (toLocalDateKey(cursor) !== eligibleDays[index]) break;
     days += 1;
   }
   return {
@@ -223,11 +226,13 @@ export function getPersonalRecordTrend(
   logs: TrainingLog[],
   referenceDate = new Date()
 ) {
-  const currentStart = isoDay(new Date(referenceDate.getTime() - 6 * DAY_MS));
+  const currentStart = toLocalDateKey(
+    new Date(referenceDate.getTime() - 6 * DAY_MS)
+  );
   const current = logs.filter(
     log =>
       log.date >= currentStart &&
-      log.date <= isoDay(referenceDate) &&
+      log.date <= toLocalDateKey(referenceDate) &&
       log.load > 0
   );
   if (current.length === 0)

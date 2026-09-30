@@ -137,6 +137,7 @@ import {
   type RomStatusRecord,
 } from "@/lib/romStatusHistory";
 import { getRoutineTemplate, type RoutineGoal } from "@/lib/routineTemplates";
+import { toLocalDateKey } from "@/lib/localDate";
 import {
   getCheckinRecommendation,
   type DailyCheckin,
@@ -318,7 +319,7 @@ export default function Home() {
   );
   const [form, setForm] = useState(() => ({
     ...emptyLogFormValues,
-    date: new Date().toISOString().slice(0, 10),
+    date: toLocalDateKey(),
     exercise: "바벨 백 스쿼트",
   }));
   const [profileForm, setProfileForm] = useState(() =>
@@ -327,7 +328,7 @@ export default function Home() {
   const [checkin, setCheckin] = useState<DailyCheckin>(() => {
     const saved =
       typeof window === "undefined" ? undefined : readLocalCheckin();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = toLocalDateKey();
     return saved && saved.date === today
       ? saved
       : {
@@ -357,9 +358,7 @@ export default function Home() {
   const [logErrors, setLogErrors] = useState<LogFormErrors>({});
   const [checkinRecorded, setCheckinRecorded] = useState(() => {
     const stored = readStoredCheckin();
-    return (
-      stored !== null && stored.date === new Date().toISOString().slice(0, 10)
-    );
+    return stored !== null && stored.date === toLocalDateKey();
   });
   const [romStatusHistory, setRomStatusHistory] = useState<RomStatusRecord[]>(
     () => (typeof window === "undefined" ? [] : readLocalRomStatusHistory())
@@ -1115,7 +1114,7 @@ export default function Home() {
     setForm(current => buildLogFormValues(logs, exercise, current.date));
 
   const addLog = () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = toLocalDateKey();
     const distance = form.distance.trim() ? Number(form.distance) : undefined;
     const entry = {
       id: crypto.randomUUID(),
@@ -1181,7 +1180,7 @@ export default function Home() {
     );
     setForm(current => ({
       ...current,
-      date: new Date().toISOString().slice(0, 10),
+      date: toLocalDateKey(),
       exercise: exerciseByPlan[session.goal][session.environment],
       sets: session.goal === "endurance" ? "1" : "2",
       reps: session.goal === "endurance" ? "1" : "8",
@@ -1218,7 +1217,7 @@ export default function Home() {
     };
     setForm(current => ({
       ...current,
-      date: new Date().toISOString().slice(0, 10),
+      date: toLocalDateKey(),
       exercise: exerciseByPlan[sessionGoal][sessionEnvironment],
       sets: sessionGoal === "endurance" ? "1" : "2",
       reps: sessionGoal === "endurance" ? "1" : "8",
@@ -1587,7 +1586,7 @@ export default function Home() {
           .trim()
           .replace(/[^0-9A-Za-z가-힣]+/g, "-")
           .replace(/^-|-$/g, "") || "weekly";
-      link.download = `fit-atlas-rom-${periodSlug}-${new Date().toISOString().slice(0, 10)}.png`;
+      link.download = `fit-atlas-rom-${periodSlug}-${toLocalDateKey()}.png`;
       link.click();
       toast.success("주간 상태 그래프를 PNG로 저장했습니다.");
     } catch {
@@ -1921,7 +1920,7 @@ export default function Home() {
               setCheckinRecorded(true);
               setCheckin(current => ({
                 ...current,
-                date: new Date().toISOString().slice(0, 10),
+                date: toLocalDateKey(),
                 [field]: value,
               }));
             }}
@@ -2194,7 +2193,7 @@ export default function Home() {
                   운동 날짜
                   <input
                     type="date"
-                    max={new Date().toISOString().slice(0, 10)}
+                    max={toLocalDateKey()}
                     value={form.date}
                     onChange={event =>
                       setForm({ ...form, date: event.target.value })

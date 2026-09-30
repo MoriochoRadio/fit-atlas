@@ -6,6 +6,7 @@ import type {
   SessionPlan,
 } from "./sessionBuilder";
 import type { TrainingLog } from "./trainingMetrics";
+import { toLocalDateKey } from "./localDate";
 
 export type WeeklyPlanGoal = SessionGoal;
 
@@ -29,16 +30,12 @@ export type WeeklyPlan = {
 
 const weekdayNames = ["일", "월", "화", "수", "목", "금", "토"];
 
-function dayKey(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
 export function getWeekStart(referenceDate = new Date()) {
   const date = new Date(referenceDate);
   date.setHours(12, 0, 0, 0);
   const offset = (date.getDay() + 6) % 7;
   date.setDate(date.getDate() - offset);
-  return dayKey(date);
+  return toLocalDateKey(date);
 }
 
 const starterSessions: Record<
@@ -273,7 +270,7 @@ export function addRomAlternativeToWeeklyPlan(
 ): WeeklyPlan {
   const current = readWeeklyPlan(JSON.stringify(plan), referenceDate);
   const today = weekdayNames[referenceDate.getDay()];
-  const id = `rom-${dayKey(referenceDate)}-${exerciseName.replace(/\s+/g, "-")}`;
+  const id = `rom-${toLocalDateKey(referenceDate)}-${exerciseName.replace(/\s+/g, "-")}`;
   if (current.sessions.some(session => session.id === id)) return current;
   const next: WeeklyPlanSession = {
     id,
@@ -296,7 +293,8 @@ export function getWeeklyPlanInsight(
 ) {
   const completed = plan.sessions.filter(session => session.completed).length;
   const loggedThisWeek = logs.filter(
-    log => log.date >= plan.weekStart && log.date <= dayKey(referenceDate)
+    log =>
+      log.date >= plan.weekStart && log.date <= toLocalDateKey(referenceDate)
   ).length;
   const readiness = getCheckinRecommendation(checkin);
   const remaining = plan.sessions.length - completed;

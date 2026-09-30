@@ -1,3 +1,5 @@
+import { toLocalDateKey } from "./localDate";
+
 export type TrainingLog = {
   id: string;
   date: string;
@@ -85,7 +87,7 @@ export function getWeeklyVolume(
     const date = new Date(referenceDate);
     date.setHours(12, 0, 0, 0);
     date.setDate(date.getDate() - (6 - index));
-    const key = date.toISOString().slice(0, 10);
+    const key = toLocalDateKey(date);
     return {
       day: new Intl.DateTimeFormat("ko-KR", { weekday: "short" }).format(date),
       volume: logs
@@ -106,7 +108,7 @@ export function getCalendarDays(
     const date = new Date(referenceDate);
     date.setHours(12, 0, 0, 0);
     date.setDate(date.getDate() - (6 - index));
-    const key = date.toISOString().slice(0, 10);
+    const key = toLocalDateKey(date);
     return {
       key,
       day: date.getDate(),
@@ -124,13 +126,13 @@ export function getFourWeekTrends(
 ) {
   return Array.from({ length: 4 }, (_, index) => {
     const end = new Date(referenceDate);
-    end.setUTCDate(end.getUTCDate() - (3 - index) * 7);
+    end.setHours(12, 0, 0, 0);
+    end.setDate(end.getDate() - (3 - index) * 7);
     const start = new Date(end);
-    start.setUTCDate(start.getUTCDate() - 6);
+    start.setDate(start.getDate() - 6);
     const selected = logs.filter(
       log =>
-        log.date >= start.toISOString().slice(0, 10) &&
-        log.date <= end.toISOString().slice(0, 10)
+        log.date >= toLocalDateKey(start) && log.date <= toLocalDateKey(end)
     );
     return {
       label: `${index + 1}주`,

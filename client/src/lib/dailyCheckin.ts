@@ -1,3 +1,5 @@
+import { toLocalDateKey } from "./localDate";
+
 export type DailyCheckin = {
   date: string;
   energy: number;
@@ -7,7 +9,7 @@ export type DailyCheckin = {
 };
 
 export const defaultDailyCheckin: DailyCheckin = {
-  date: new Date().toISOString().slice(0, 10),
+  date: toLocalDateKey(),
   energy: 3,
   sleep: 3,
   stress: 3,

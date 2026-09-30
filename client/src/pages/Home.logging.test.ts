@@ -126,3 +126,38 @@ describe("Home training log entry", () => {
     );
   });
 });
+
+describe("Home training log date in the user's time zone", () => {
+  const originalTimeZone = process.env.TZ;
+
+  beforeEach(() => {
+    // 한국 시간 2026-10-01(목) 07:00 = UTC 2026-09-30 22:00
+    process.env.TZ = "Asia/Seoul";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-30T22:00:00.000Z"));
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "#top");
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
+      configurable: true,
+      value: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    if (originalTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimeZone;
+  });
+
+  it("defaults to today and lets today be picked in the early morning", () => {
+    render(createElement(Home));
+    openTrainingLog();
+
+    const dateInput = document.querySelector(
+      ".log-form input[type='date']"
+    ) as HTMLInputElement;
+    expect(dateInput.value).toBe("2026-10-01");
+    expect(dateInput.max).toBe("2026-10-01");
+  });
+});

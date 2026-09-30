@@ -20,6 +20,7 @@ import {
   type ExplorePreferences,
 } from "./explorePreferences";
 import { readRomStatusHistory, type RomStatusRecord } from "./romStatusHistory";
+import { toLocalDateKey } from "./localDate";
 
 const LOGS_KEY = "fit-atlas-logs";
 const PROFILE_KEY = "fit-atlas-profile";
@@ -392,7 +393,7 @@ export function downloadBackup(
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `fit-atlas-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = `fit-atlas-backup-${toLocalDateKey()}.json`;
   link.click();
   URL.revokeObjectURL(url);
 }
