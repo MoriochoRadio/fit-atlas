@@ -2,7 +2,13 @@
 import { createElement } from "react";
 import * as ReactRuntime from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import Home from "./Home";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { toLocalDateKey } from "@/lib/localDate";
@@ -201,26 +207,28 @@ describe("Home backup safety", () => {
     });
     Object.defineProperty(input, "files", { value: [file] });
     fireEvent.change(input);
-    await new Promise(resolve => setTimeout(resolve, 60));
 
+    // 파일 읽기가 비동기라 저장될 때까지 기다린다.
+    await waitFor(() =>
+      expect(
+        JSON.parse(window.localStorage.getItem("fit-atlas-logs") ?? "[]")
+      ).toEqual([
+        {
+          id: "text-minutes",
+          date: "2026-08-20",
+          exercise: "푸시업",
+          sets: 2,
+          reps: 10,
+          load: 0,
+          minutes: 20,
+          intensity: 5,
+        },
+      ])
+    );
     expect(document.querySelector(".topbar")).not.toBeNull();
     expect(document.body.textContent).not.toContain(
       "화면을 표시하지 못했습니다"
     );
-    expect(
-      JSON.parse(window.localStorage.getItem("fit-atlas-logs") ?? "[]")
-    ).toEqual([
-      {
-        id: "text-minutes",
-        date: "2026-08-20",
-        exercise: "푸시업",
-        sets: 2,
-        reps: 10,
-        load: 0,
-        minutes: 20,
-        intensity: 5,
-      },
-    ]);
   });
 
   it("opens even when this browser already holds damaged workout records", () => {
