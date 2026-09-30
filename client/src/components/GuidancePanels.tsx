@@ -31,6 +31,7 @@ import {
   type RecoveryRoutineRecord,
 } from "@/lib/wellnessPreferences";
 import { summarizeRecoveryHistory } from "@/lib/recoveryHistorySummary";
+import { withJosa } from "@/lib/josa";
 
 export function MovementVisualGuide({ title, frames }: MovementVisual) {
   return (
@@ -237,7 +238,7 @@ function RecoveryHistoryTimeline({
       ? `최근 체감은 ${reflectionLabels[latestRecord.reflection]}입니다. 다음 기록부터 변화가 비교됩니다.`
       : latestRecord.reflection === previousRecord.reflection
         ? `직전 기록과 같은 ${reflectionLabels[latestRecord.reflection]} 흐름입니다.`
-        : `직전 ${reflectionLabels[previousRecord.reflection]} → 최근 ${reflectionLabels[latestRecord.reflection]}로 바뀌었습니다.`;
+        : `직전 ${reflectionLabels[previousRecord.reflection]} → 최근 ${withJosa(reflectionLabels[latestRecord.reflection], "으로")} 바뀌었습니다.`;
   const recentFour = history.slice(0, 4);
   const recentReflections = recentFour
     .map(record => record.reflection)
