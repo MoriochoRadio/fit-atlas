@@ -865,6 +865,7 @@ export default function Home() {
     setEquipmentChosen(true);
     const selected = equipmentSessionSetup[atlasInteraction.heroEquipment];
     setSessionGoal(selected.goal);
+    setSessionEnvironment(selected.environment);
     setAtlasInteraction(current => ({
       ...current,
       recentEquipmentSession: {
@@ -884,6 +885,7 @@ export default function Home() {
     if (!recent) return;
     const selected = equipmentSessionSetup[recent.equipment];
     setSessionGoal(selected.goal);
+    setSessionEnvironment(selected.environment);
     setAtlasInteraction(current => ({
       ...current,
       heroEquipment: recent.equipment,
@@ -1859,6 +1861,10 @@ export default function Home() {
             onChangeEquipment={equipment => {
               if (atlasInteraction.heroEquipment === equipment) return;
               setEquipmentChosen(true);
+              // 케이블·덤벨·트레드밀은 헬스장 장비다. 카드가 "집·매트"로 남지 않게 맞춘다.
+              setSessionEnvironment(
+                equipmentSessionSetup[equipment].environment
+              );
               setAtlasInteraction(current => ({
                 ...current,
                 heroEquipment: equipment,

@@ -224,12 +224,20 @@ describe("Home recovery alternative flow", () => {
     expect(screen.queryByRole("group", { name: "아틀라스 제어" })).toBeNull();
   });
 
-  it("고른 장비에 맞는 목표로 세션을 시작한다", async () => {
+  it("고른 장비에 맞는 목표·환경으로 세션을 시작한다", async () => {
     render(createElement(Home));
     const picker = await waitFor(() =>
       screen.getByRole("group", { name: "장비 선택" })
     );
+    // 기본 환경은 집·매트다. 케이블·덤벨·트레드밀은 헬스장 장비라 고르면 환경도 맞춘다.
+    const card = document.querySelector(".hero-session-card") as HTMLElement;
+    expect(card.querySelector(":scope > span")?.textContent).toContain(
+      "집·매트"
+    );
     fireEvent.click(within(picker).getByRole("button", { name: "트레드밀" }));
+    expect(card.querySelector(":scope > span")?.textContent).toContain(
+      "헬스장"
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "이 장비로 세션 설계" })
     );
@@ -242,7 +250,7 @@ describe("Home recovery alternative flow", () => {
       ).toBe(true)
     );
     expect(
-      screen.getByRole("heading", { name: "30분 심폐 리듬 세션 · 집·매트" })
+      screen.getByRole("heading", { name: "30분 심폐 리듬 세션 · 헬스장" })
     ).toBeTruthy();
   });
 
@@ -465,7 +473,7 @@ describe("Home recovery alternative flow", () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "최근 세션 이어하기" }));
     expect(
-      screen.getByRole("heading", { name: "30분 전신 균형 세션 · 집·매트" })
+      screen.getByRole("heading", { name: "30분 전신 균형 세션 · 헬스장" })
     ).toBeTruthy();
   });
 
