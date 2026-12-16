@@ -1,8 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
-import "./design-reset.css";
-import "./screen-overrides.css";
-import "./atlas-reframe.css";
+import "./scenes.css";
+import "./poses.css";
 
 createRoot(document.getElementById("root")!).render(<App />);

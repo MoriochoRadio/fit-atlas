@@ -5,10 +5,10 @@ import { describe, expect, it } from "vitest";
 /**
  * 이전 구현은 CSS 원문을 한 줄 문자열로 그대로 비교해서, 코드 포매팅만 바뀌어도
  * 깨졌다. 공백을 정규화한 뒤 필요한 선언이 있는지만 확인해 형식 변화에
- * 영향받지 않게 한다.
+ * 영향받지 않게 한다. 장면 배치는 scenes.css에 있다.
  */
 const css = readFileSync(
-  resolve(import.meta.dirname, "..", "index.css"),
+  resolve(import.meta.dirname, "..", "scenes.css"),
   "utf8"
 );
 const squish = (value: string) => value.replace(/\s+/g, " ").trim();
