@@ -41,7 +41,6 @@ export function RomStatusDashboard({
     >
       <div className="rom-status-head">
         <div>
-          <p className="small-label">WEEKLY READINESS · LOCAL ONLY</p>
           <h3>이번 주 피로·통증·ROM 흐름</h3>
           <p>
             체크인한 날짜만 표시합니다. 빈 칸은 입력이 없는 날이며, 점수는
@@ -152,7 +151,6 @@ export function RomStatusDashboard({
         aria-label="최근 4주 완료율 및 피로도 변화"
       >
         <div>
-          <p className="small-label">4-WEEK SUMMARY</p>
           <h4>완료율과 피로 변화</h4>
           <p>
             기록이 있는 주만 수치를 표시하며, 이전 주의 완료율은 로컬에 남은

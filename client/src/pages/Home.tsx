@@ -834,9 +834,9 @@ export default function Home() {
   const activeAtlasBlock =
     activeAtlasNode === null ? null : (atlasBlocks[activeAtlasNode] ?? null);
   const atlasRoute = {
-    all_round: { label: "BALANCE ROUTE", description: "전신 연결과 리듬" },
-    strength: { label: "POWER ROUTE", description: "점진적 힘과 안정" },
-    endurance: { label: "FLOW ROUTE", description: "호흡과 지속 리듬" },
+    all_round: { label: "전신 균형 루트", description: "전신 연결과 리듬" },
+    strength: { label: "기초 근력 루트", description: "점진적 힘과 안정" },
+    endurance: { label: "심폐 리듬 루트", description: "호흡과 지속 리듬" },
   }[sessionGoal];
   const navigateToScene = (scene: CinematicScene) => {
     const nextHash = scene === "home" ? "#top" : `#${scene}`;
@@ -1633,25 +1633,13 @@ export default function Home() {
       <div
         className={`site-shell scene-${activeScene} atlas-theme-${atlasTheme} atlas-motion-${sessionGoal} atlas-environment-${sessionEnvironment} atlas-speed-${atlasInteraction.motionSpeed} atlas-performance-${atlasPerformance}${atlasTransition ? ` atlas-transition-${atlasTransition}` : ""}`}
       >
-        <div className="cinematic-backdrop" aria-hidden="true">
-          <span className="cinematic-orb orb-one" />
-          <span className="cinematic-orb orb-two" />
-          <span className="cinematic-gridlines" />
-          <span className="cinematic-hud">
-            SCENE / {activeScene.toUpperCase()}
-          </span>
-        </div>
         {celebrationOpen && (
           <div
             className="completion-celebration"
             role="status"
             aria-live="polite"
           >
-            <div className="celebration-confetti" aria-hidden="true">
-              ✦ ✦ ✦ ✦ ✦ ✦ ✦
-            </div>
             <div>
-              <p className="eyebrow">ROUTINE COMPLETE</p>
               <h2>오늘의 루틴을 모두 마쳤습니다.</h2>
               <p>
                 완료율 100%입니다. 다음 세션은 반응을 확인하며 한 가지 변수만
@@ -1679,7 +1667,7 @@ export default function Home() {
             <span className="brand-mark">
               <Activity size={17} />
             </span>
-            <span>FIT ATLAS</span>
+            <span>Fit Atlas</span>
           </a>
           <nav
             className={menuOpen ? "nav is-open" : "nav"}
@@ -2105,10 +2093,10 @@ export default function Home() {
             <span className="brand-mark">
               <Activity size={17} />
             </span>
-            <span>FIT ATLAS</span>
+            <span>Fit Atlas</span>
           </div>
           <p>움직임을 위한 지식, 일관성을 위한 기록.</p>
-          <p>© 2026 Fit Atlas. Educational information only.</p>
+          <p>© 2026 Fit Atlas · 일반 운동 정보이며 진단·치료를 대신하지 않습니다.</p>
         </footer>
         {storageUnavailable && (
           <div className="storage-warning" role="status">
@@ -2136,7 +2124,6 @@ export default function Home() {
           >
             <div className="modal-head">
               <div>
-                <p className="eyebrow">TRAINING LOG</p>
                 <h2 id="log-title">운동 기록 추가</h2>
               </div>
               <button
@@ -2147,11 +2134,6 @@ export default function Home() {
                 <X size={19} />
               </button>
             </div>
-            <div className="form-steps" aria-label="기록 입력 순서">
-              <span className="is-active">1 기본</span>
-              <span>2 강도</span>
-              <span>3 저장</span>
-            </div>
             <p className="log-helper">
               모든 수치를 완벽히 기억할 필요는 없습니다.{" "}
               <strong>종목·시간·RPE</strong>부터 남기고, 세트·횟수·중량은
@@ -2159,7 +2141,7 @@ export default function Home() {
             </p>
             {recentLoggedExercises.length > 0 && (
               <div className="log-recent-exercises">
-                <p className="small-label">RECENT · 다시 기록</p>
+                <p className="small-label">최근 기록한 운동</p>
                 <div role="group" aria-label="최근 기록한 운동 다시 고르기">
                   {recentLoggedExercises.map(exercise => (
                     <button
@@ -2378,7 +2360,6 @@ export default function Home() {
           >
             <div className="modal-head">
               <div>
-                <p className="eyebrow">PERSONALIZATION</p>
                 <h2 id="profile-title">운동 기준 설정</h2>
               </div>
               <button
@@ -2576,7 +2557,7 @@ export default function Home() {
                 className="safety-threshold-editor"
                 aria-label="종목별 안전 기준"
               >
-                <p className="small-label">MY SAFETY LIMITS</p>
+                <p className="small-label">내 안전 기준</p>
                 <p className="safety-threshold-help">
                   통증·부상 이력이 특정 종목과 중량에서만 나타난다면 여기에 적어
                   두세요. 그 종목을 기록할 때 적어 둔 문장을 다시 보여 줍니다.
@@ -2725,7 +2706,6 @@ function RomRecommendationDialog({
     >
       <div className="modal-head">
         <div>
-          <p className="eyebrow">ROM ADJUSTMENT GUIDE</p>
           <h2 id="rom-recommendation-title">
             {target.exerciseName} · {recommendation.title}
           </h2>
@@ -2802,7 +2782,6 @@ function AtlasNodeDialog({
     >
       <div className="modal-head">
         <div>
-          <p className="eyebrow">ATLAS NODE 0{index + 1}</p>
           <h2 id="atlas-node-title">{block.label} 블록 편집</h2>
         </div>
         <button onClick={onClose} className="icon-button" aria-label="닫기">
@@ -2810,7 +2789,7 @@ function AtlasNodeDialog({
         </button>
       </div>
       <p className="modal-description">
-        아틀라스에서 이 노드는 현재 세션의{" "}
+        현재 세션의 {index + 1}번째 칸,{" "}
         <strong>
           {block.minutes}분 {block.label}
         </strong>{" "}

@@ -69,7 +69,7 @@ describe("ExerciseCard movement map", () => {
         sibling = sibling.nextElementSibling;
       return sibling ? [...sibling.querySelectorAll("li")] : [];
     };
-    expect(listAfter("SETUP").length).toBeGreaterThan(0);
-    expect(listAfter("FORM CUES").length).toBeGreaterThan(0);
+    expect(listAfter("시작 자세").length).toBeGreaterThan(0);
+    expect(listAfter("자세 단서").length).toBeGreaterThan(0);
   });
 });

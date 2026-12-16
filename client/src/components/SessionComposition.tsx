@@ -55,32 +55,43 @@ export function SessionComposition({
     : [];
   return (
     <div className="session-composition" aria-label="세션 구성 비중">
-      <span>TIME MIX</span>
-      {blocks.map((block, index) =>
-        onOpenBlock ? (
-          <button
-            key={block.label}
-            type="button"
-            className="session-composition-block"
-            onClick={() => onOpenBlock(index)}
-            aria-label={`${block.label} 블록 상세 및 편집`}
-          >
-            <b>{block.label}</b>
-            <small>
-              {block.minutes}분 ·{" "}
-              {Math.round((block.minutes / totalMinutes) * 100)}%
-            </small>
-          </button>
-        ) : (
-          <div key={block.label}>
-            <b>{block.label}</b>
-            <small>
-              {block.minutes}분 ·{" "}
-              {Math.round((block.minutes / totalMinutes) * 100)}%
-            </small>
-          </div>
-        )
-      )}
+      <span>시간 배분</span>
+      {/* 운동장 트랙처럼 한 줄을 시간 비중대로 나눈다. 칸의 폭이 곧 분량이다. */}
+      <div className="session-composition-lanes">
+        {blocks.map((block, index) => {
+          const share = Math.round((block.minutes / totalMinutes) * 100);
+          const style = { flexGrow: Math.max(block.minutes, 1) };
+          const body = (
+            <>
+              <i aria-hidden="true">{index + 1}</i>
+              <b>{block.label}</b>
+              <small>
+                {block.minutes}분 · {share}%
+              </small>
+            </>
+          );
+          return onOpenBlock ? (
+            <button
+              key={block.label}
+              type="button"
+              className="session-composition-block"
+              style={style}
+              onClick={() => onOpenBlock(index)}
+              aria-label={`${block.label} 블록 상세 및 편집`}
+            >
+              {body}
+            </button>
+          ) : (
+            <div
+              key={block.label}
+              className="session-composition-block"
+              style={style}
+            >
+              {body}
+            </div>
+          );
+        })}
+      </div>
       {previousMix && (
         <>
           <p

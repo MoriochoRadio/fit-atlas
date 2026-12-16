@@ -36,7 +36,7 @@ import { withJosa } from "@/lib/josa";
 export function MovementVisualGuide({ title, frames }: MovementVisual) {
   return (
     <div className="movement-visual">
-      <p className="small-label">{title.toUpperCase()}</p>
+      <p className="small-label">{title}</p>
       <div className="movement-frames">
         {frames.map((frame, index) => (
           <div className="movement-frame" key={frame.label}>
@@ -129,7 +129,6 @@ export function RecoveryPathwayPanel({
     >
       <div className="pathway-heading">
         <div>
-          <p className="eyebrow">MOVE WITH CARE</p>
           <h3>불편할 땐, 멈추는 것만이 답은 아닙니다.</h3>
           <p>
             이 선택지는 일반 교육용입니다. 위험 신호가 없을 때에만 반응을
@@ -276,7 +275,6 @@ function RecoveryHistoryTimeline({
     <section className="recovery-history" aria-label="최근 회복 수행 기록">
       <div className="recovery-history-heading">
         <div>
-          <p className="small-label">RECENT RECOVERY · LOCAL ONLY</p>
           <h4>최근 회복 기록</h4>
           <p>이 브라우저에 저장된 최근 {history.length}회입니다.</p>
         </div>
@@ -323,14 +321,14 @@ function RecoveryHistoryTimeline({
         </div>
       </div>
       <div className="recovery-history-trend" aria-label="최근 회복 변화 비교">
-        <span>RECENT CHANGE</span>
+        <span>최근 변화</span>
         <p>{recentChange}</p>
       </div>
       <div
         className="recovery-history-four-trend"
         aria-label="최근 4회 체감 흐름"
       >
-        <span>LAST {recentFour.length} / 4</span>
+        <span>최근 {recentFour.length}회</span>
         <ol>
           {recentFour.map((record, index) => (
             <li
@@ -613,7 +611,6 @@ export function SeatedRecoveryPanel({
     <section className="seated-recovery" aria-label="장시간 앉기 뒤 회복 루틴">
       <div className="seated-recovery-heading">
         <div>
-          <p className="eyebrow">BETWEEN TASKS · LOCAL GUIDE</p>
           <h3>오래 앉은 뒤, 작게 움직이며 다시 시작하세요.</h3>
           <p>
             자세 하나를 완벽하게 고정하려 하기보다, 작업 환경을 조정하고 같은
@@ -659,7 +656,6 @@ export function SeatedRecoveryPanel({
       </div>
       <div className="recovery-reflection" aria-live="polite">
         <div>
-          <p className="small-label">FINISH LINE · LOCAL NOTE</p>
           <h4>루틴을 마친 뒤, 몸의 반응은 어땠나요?</h4>
           <p>짧은 체감만 남겨 다음 회복 선택에 참고하세요.</p>
         </div>
@@ -725,9 +721,6 @@ export function SeatedRecoveryPanel({
       />
       <div className="seated-recovery-grid">
         <article className="seated-routine">
-          <p className="small-label">
-            {routine.title.toUpperCase()} · {routine.duration} MIN
-          </p>
           <h4>{routine.title}</h4>
           <p>{routine.summary}</p>
           <ol>
@@ -749,7 +742,7 @@ export function SeatedRecoveryPanel({
           </ol>
         </article>
         <aside className={`seated-adjustment mode-${recommendation.mode}`}>
-          <p className="small-label">TODAY'S ADJUSTMENT</p>
+          <p className="small-label">오늘의 조절</p>
           <h4>{adjustment.label}</h4>
           <p>{adjustment.guidance}</p>
           <button className="outline-button" onClick={onBuildSession}>
@@ -775,7 +768,7 @@ export function SeatedRecoveryPanel({
             CDC/NIOSH 작업 인체공학 참고 <ArrowRight size={13} />
           </a>
           <div className="seated-explore">
-            <p className="small-label">RELATED MOVEMENTS</p>
+            <p className="small-label">관련 동작</p>
             {routine.exploreExerciseIds.map((id, index) => (
               <button key={id} onClick={() => onExplore(id)}>
                 0{index + 1} · 관련 동작 탐색 <ArrowRight size={14} />

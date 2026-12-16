@@ -22,7 +22,6 @@ export function ExplorePresetPanel({
     <section className="explore-preset-panel" aria-label="저장한 탐색 필터">
       <div className="explore-preset-head">
         <div>
-          <p className="small-label">FILTER PRESETS</p>
           <h3>자주 쓰는 조건</h3>
           <p>
             현재 검색·필터·정렬 조합을 이 기기에 저장해 다음에도 바로

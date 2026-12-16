@@ -58,7 +58,6 @@ export function WeeklyAtlasDetailReport({
       {showFlow && (
         <div className="weekly-detail-head">
           <div>
-            <p className="eyebrow">WEEKLY FLOW</p>
             <h2>주간 완료 흐름</h2>
           </div>
           <p>완료 / 계획</p>

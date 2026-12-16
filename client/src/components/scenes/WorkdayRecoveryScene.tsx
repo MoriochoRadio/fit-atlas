@@ -102,13 +102,11 @@ export function WorkdayRecoveryScene({
       <WellnessQuickNav onJump={onJumpToSection} />
       <section id="recovery" className="seated-recovery-section section-pad">
         <SectionTitle
-          eyebrow="WORKDAY RECOVERY"
           title="오래 앉은 뒤, 다음 작업을 위한 짧은 전환."
           description="장시간 같은 자세 뒤에 환경을 확인하고 가볍게 움직이는 일반 교육용 루틴입니다. 통증을 치료하려 하거나 무리한 스트레칭을 하는 대신, 작은 범위와 반응 확인을 우선합니다."
         />
         <section className="recovery-start" aria-label="빠른 회복 시작">
           <div>
-            <p className="eyebrow">START SMALL</p>
             <h3>지금은 무엇이 필요한가요?</h3>
             <p>
               불편감이 없다면 5분 움직임으로 재시작하고, 특정 부위가 신경 쓰이면
@@ -139,7 +137,6 @@ export function WorkdayRecoveryScene({
 
       <section className="routine-section section-pad">
         <SectionTitle
-          eyebrow="ROUTINE LIBRARY"
           title="목표를 루틴으로, 루틴을 리듬으로."
           description="4주 템플릿은 일반적인 시작 구조입니다. 주차를 통과하기보다 통증·피로·수면 반응에 맞춰 머무르거나 가볍게 조절하세요."
         />
@@ -170,9 +167,6 @@ export function WorkdayRecoveryScene({
         </div>
         <div className="routine-card">
           <div className="routine-intro">
-            <p className="eyebrow">
-              {routineGoal.replace("_", " ").toUpperCase()}
-            </p>
             <h3>{routine.title}</h3>
             <p>{routine.intro}</p>
             <div className="routine-safety">

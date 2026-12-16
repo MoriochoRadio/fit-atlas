@@ -97,14 +97,17 @@ export function HeroScene({
       tabIndex={-1}
     >
       <section className="hero">
-        <div className="hero-noise" />
         <div className="hero-copy">
-          <p className="eyebrow light">TODAY</p>
           <h1>
-            오늘은
+            오늘은 <em>무엇을</em>{" "}
             <br />
-            <em>무엇을 움직일까요?</em>
+            움직일까요?
           </h1>
+          <p className="hero-lede">
+            운동 {catalogStats.exerciseCount.toLocaleString()}종의 자세·부위·주의
+            사항을 찾고, 오늘 컨디션에 맞춘 가벼운 세션을 설계해 기록까지
+            이어 갑니다. 기록은 이 기기에만 남습니다.
+          </p>
           <div className="hero-actions">
             <button
               className="light-button"
@@ -190,7 +193,7 @@ export function HeroScene({
               <p>{atlasRoute.label}</p>
               <b>
                 {sessionDuration}
-                <small> MIN</small>
+                <small>분</small>
               </b>
               <span>
                 {sessionGoal === "strength"
@@ -273,13 +276,8 @@ export function HeroScene({
 
       <section className="start-dock" aria-label="오늘의 주요 행동">
         <div className="start-dock-intro">
-          <p className="eyebrow">START HERE</p>
-          <h2>
-            오늘, 무엇을
-            <br />
-            <em>시작할까요?</em>
-          </h2>
-          <p>복잡한 설정 없이 현재 목적에 맞는 한 가지 경로를 선택하세요.</p>
+          <h2>바로 시작하기</h2>
+          <p>복잡한 설정 없이 지금 목적에 맞는 길을 하나 고르세요.</p>
         </div>
         <div className="start-dock-actions">
           <a
@@ -348,6 +346,48 @@ export function HeroScene({
           </a>
         </div>
       </section>
+      <section className="today-command" aria-label="오늘의 시작">
+        <div className="today-command-copy">
+          <div className="today-command-title">
+            <Brain size={21} />
+            {/* 체크인 전에는 기본값에서 나온 판정을 사실처럼 보여 주지 않는다. */}
+            <h2>
+              {checkinRecorded
+                ? checkinRecommendation.title
+                : "오늘 컨디션을 아직 모릅니다"}
+            </h2>
+          </div>
+          <p>
+            {checkinRecorded
+              ? checkinRecommendation.guidance
+              : "에너지·수면·스트레스·통증을 입력하면 오늘의 세션 강도를 그에 맞춰 안내합니다."}
+          </p>
+          <button className="dark-button" onClick={() => onNavigate("session")}>
+            {checkinRecorded ? "오늘의 기준 확인" : "컨디션 입력하기"}{" "}
+            <ArrowRight size={15} />
+          </button>
+        </div>
+        <div className="today-command-meta">
+          <article>
+            <span>운동 종목</span>
+            <b>{catalogStats.exerciseCount.toLocaleString()}</b>
+            <p>독립 운동 종목</p>
+          </article>
+          <article>
+            <span>내 기록</span>
+            <b>{logCount}</b>
+            <p>기록된 운동</p>
+          </article>
+          <article>
+            <span>세션 길이</span>
+            <b>
+              {sessionDuration}
+              <small>분</small>
+            </b>
+            <p>현재 설계 시간</p>
+          </article>
+        </div>
+      </section>
       {/* 0% · 0/3 · 0건만 가득한 통계는 처음 온 사람에게 보여줄 것이 없다.
           기록이 쌓인 뒤에만 띄운다. 반면 주간 목표 설정은 시작하는 사람에게
           필요한 출발점이라 항상 남긴다. */}
@@ -358,7 +398,6 @@ export function HeroScene({
         >
           <div className="weekly-report-head">
             <div>
-              <p className="eyebrow">WEEKLY ATLAS</p>
               <h2>이번 주 흐름</h2>
             </div>
             <span>{atlasSignalSummary.title}</span>
@@ -394,10 +433,10 @@ export function HeroScene({
                 <span>아틀라스</span>
                 <b>
                   {atlasPerformance === "surge"
-                    ? "HIGH"
+                    ? "높음"
                     : atlasPerformance === "active"
-                      ? "FLOW"
-                      : "READY"}
+                      ? "순조"
+                      : "준비"}
                 </b>
               </article>
             </div>
@@ -414,49 +453,6 @@ export function HeroScene({
         onOpenSession={() => onNavigate("session")}
       />
 
-      <section className="today-command" aria-label="오늘의 시작">
-        <div className="today-command-copy">
-          <p className="eyebrow">TODAY'S READINESS</p>
-          <div className="today-command-title">
-            <Brain size={21} />
-            {/* 체크인 전에는 기본값에서 나온 판정을 사실처럼 보여 주지 않는다. */}
-            <h2>
-              {checkinRecorded
-                ? checkinRecommendation.title
-                : "오늘 컨디션을 아직 모릅니다"}
-            </h2>
-          </div>
-          <p>
-            {checkinRecorded
-              ? checkinRecommendation.guidance
-              : "에너지·수면·스트레스·통증을 입력하면 오늘의 세션 강도를 그에 맞춰 안내합니다."}
-          </p>
-          <button className="dark-button" onClick={() => onNavigate("session")}>
-            {checkinRecorded ? "오늘의 기준 확인" : "컨디션 입력하기"}{" "}
-            <ArrowRight size={15} />
-          </button>
-        </div>
-        <div className="today-command-meta">
-          <article>
-            <span>CATALOG</span>
-            <b>{catalogStats.exerciseCount.toLocaleString()}</b>
-            <p>독립 운동 종목</p>
-          </article>
-          <article>
-            <span>RECORDS</span>
-            <b>{logCount}</b>
-            <p>기록된 운동</p>
-          </article>
-          <article>
-            <span>SESSION</span>
-            <b>
-              {sessionDuration}
-              <small>min</small>
-            </b>
-            <p>현재 설계 시간</p>
-          </article>
-        </div>
-      </section>
     </section>
   );
 }

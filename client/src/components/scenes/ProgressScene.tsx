@@ -83,7 +83,6 @@ export function ProgressScene({
     >
       <section id="progress" className="progress-section section-pad">
         <SectionTitle
-          eyebrow="TRAINING LOG"
           title="기록은 감이 아닌 방향을 만듭니다."
           description="종목·세트·횟수·중량·시간·강도를 기록하면 누적 볼륨과 개인 최고 기록을 확인할 수 있습니다."
           action={
@@ -136,7 +135,7 @@ export function ProgressScene({
         </div>
         <div className="insight-row">
           <article>
-            <p className="small-label">TRAINING LOAD</p>
+            <p className="small-label">훈련 부하</p>
             <h3>
               {insights.load.load
                 ? `${insights.load.load} 부하점수`
@@ -145,7 +144,7 @@ export function ProgressScene({
             <p>{insights.loadLabel}</p>
           </article>
           <article>
-            <p className="small-label">CONSISTENCY</p>
+            <p className="small-label">꾸준함</p>
             <h3>
               {insights.consistency.activeDays
                 ? `주 평균 ${insights.consistency.weeklyAverage}일`
@@ -154,7 +153,7 @@ export function ProgressScene({
             <p>{insights.consistencyLabel}</p>
           </article>
           <article>
-            <p className="small-label">BODY BALANCE</p>
+            <p className="small-label">부위 균형</p>
             <h3>{insights.balance[0]?.region ?? "부위 분석 대기"}</h3>
             <p>{insights.balanceLabel}</p>
             {insights.balance.length > 0 && (
@@ -168,7 +167,7 @@ export function ProgressScene({
         </div>
         <div className="aerobic-trend-row">
           <article>
-            <p className="small-label">AEROBIC INTENSITY · RPE</p>
+            <p className="small-label">유산소 강도 · RPE</p>
             <h3>
               {insights.aerobic.band}
               {insights.aerobic.sessions
@@ -178,7 +177,7 @@ export function ProgressScene({
             <p>{insights.aerobic.label}</p>
           </article>
           <article>
-            <p className="small-label">EXERCISE TREND · 7 DAYS</p>
+            <p className="small-label">최근 7일 추세</p>
             <h3>
               {insights.trend.direction} · {insights.prTrend.direction}
             </h3>
@@ -196,7 +195,6 @@ export function ProgressScene({
           >
             <div className="card-title">
               <div>
-                <p className="small-label">PER-EXERCISE PROGRESS</p>
                 <h3>같은 종목이 어떻게 달라졌나</h3>
               </div>
               <TrendingUp size={21} />
@@ -255,7 +253,6 @@ export function ProgressScene({
         <div className="four-week-card">
           <div className="card-title">
             <div>
-              <p className="small-label">4-WEEK RHYTHM</p>
               <h3>시간·거리·부하의 흐름</h3>
             </div>
             <BarChart3 size={21} />
@@ -283,9 +280,6 @@ export function ProgressScene({
           <div className="chart-card">
             <div className="card-title">
               <div>
-                <p className="small-label">
-                  {workMeasure === "load" ? "WEEKLY VOLUME" : "WEEKLY REPS"}
-                </p>
                 <h3>
                   {workMeasure === "load" ? "최근 7일 볼륨" : "최근 7일 반복"}
                 </h3>
@@ -362,7 +356,6 @@ export function ProgressScene({
             )}
           </div>
           <div className="pr-card">
-            <p className="small-label">PERSONAL RECORDS</p>
             <h3>개인 최고 기록</h3>
             {Object.keys(pr).length ? (
               <div className="pr-list">
@@ -394,7 +387,6 @@ export function ProgressScene({
         </div>
         <div className="calendar-card">
           <div>
-            <p className="small-label">ACTIVITY CALENDAR</p>
             <h3>날짜별 운동 기록</h3>
           </div>
           <div>

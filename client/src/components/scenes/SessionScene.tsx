@@ -152,76 +152,14 @@ export function SessionScene({
       className="scene-view scene-view-session"
       tabIndex={-1}
     >
-      <section id="program" className="program-section section-pad">
+      <section id="session" className="session-section section-pad">
         <SectionTitle
-          eyebrow="PERSONALIZE"
-          title="오늘의 움직임을, 당신의 목표에 맞게."
-          description="목표를 고르면 보수적이고 점진적인 시작안을 제안합니다. 저장한 프로필과 오늘 체크인이 있으면 함께 반영합니다."
+          title="오늘의 조건으로, 한 세션을 설계하세요."
+          description="시간·장소·목표를 고르면 오늘의 컨디션에 맞춘 시작 구조를 제안합니다. 부담되면 15분 또는 더 쉬운 환경으로 바꿔도 됩니다."
         />
-        <div className="program-grid">
-          <div className="program-selector">
-            <p className="small-label">PRIMARY GOAL</p>
-            <div className="goal-pills">
-              {(Object.keys(goalCopy) as Array<keyof typeof goalCopy>).map(
-                item => (
-                  <button
-                    key={item}
-                    onClick={() => onChangeGoal(item)}
-                    className={goal === item ? "is-selected" : ""}
-                  >
-                    {item}
-                  </button>
-                )
-              )}
-            </div>
-            <button className="profile-link" onClick={onOpenProfile}>
-              연령·체중·경험 수준 설정 <ArrowRight size={14} />
-            </button>
-            <button
-              className="profile-link preference-link"
-              onClick={onApplySavedPreferences}
-            >
-              저장한 선호 조건으로 탐색 <ArrowRight size={14} />
-            </button>
-            <div className="program-note">
-              <Sparkles size={18} />
-              <p>
-                <strong>권장 원칙</strong>
-                <br />
-                처음 2주간은 운동 전후 불편감·피로를 관찰하며 강도보다 일관성을
-                우선하세요.
-              </p>
-            </div>
-          </div>
-          <div className="program-card">
-            <div>
-              <p className="eyebrow">
-                YOUR STARTING POINT · {plan.sessionsPerWeek} · {plan.targetRpe}
-              </p>
-              <h3>{plan.title}</h3>
-              <p>
-                {plan.note} {plan.personalizationNote}
-              </p>
-              <p className="profile-context">{plan.sexConsideration}</p>
-            </div>
-            <div className="program-exercise-list">
-              {plan.recommendations.map((name, index) => (
-                <div key={name}>
-                  <span>0{index + 1}</span>
-                  <b>{name}</b>
-                  <Check size={16} />
-                </div>
-              ))}
-            </div>
-            <button className="outline-button" onClick={onGoToExplore}>
-              운동 구성 살펴보기 <ArrowRight size={16} />
-            </button>
-          </div>
-        </div>
         <div className={`checkin-card mode-${checkinRecommendation.mode}`}>
           <div className="checkin-head">
             <div>
-              <p className="eyebrow">DAILY READINESS · LOCAL ONLY</p>
               <h3>
                 {checkinRecorded
                   ? checkinRecommendation.title
@@ -288,18 +226,9 @@ export function SessionScene({
             </label>
           </div>
         </div>
-      </section>
-
-      <section id="session" className="session-section section-pad">
-        <SectionTitle
-          eyebrow="SESSION DESIGNER"
-          title="오늘의 조건으로, 한 세션을 설계하세요."
-          description="시간·장소·목표를 고르면 오늘의 컨디션에 맞춘 시작 구조를 제안합니다. 부담되면 15분 또는 더 쉬운 환경으로 바꿔도 됩니다."
-        />
         <section className="session-launcher" aria-label="빠른 오늘 세션 시작">
           <div className="session-launcher-head">
             <div>
-              <p className="eyebrow">01 / QUICK START</p>
               <h3>
                 지금 가능한
                 <br />
@@ -360,7 +289,7 @@ export function SessionScene({
         </section>
         <div className="session-builder">
           <div className="session-options">
-            <p className="small-label">02 / FINE TUNE</p>
+            <p className="small-label">세부 조정</p>
             <div className="session-choice-group">
               <span>목표</span>
               <div>
@@ -452,7 +381,6 @@ export function SessionScene({
           <article className="session-plan">
             <div className="session-plan-head">
               <div>
-                <p className="eyebrow">03 / YOUR SESSION</p>
                 <h3>{atlasSessionPlan.title}</h3>
                 <p>{atlasSessionPlan.summary}</p>
               </div>
@@ -517,6 +445,72 @@ export function SessionScene({
           )
         }
       />
+      <section id="program" className="program-section section-pad">
+        <SectionTitle
+          title="오늘의 움직임을, 당신의 목표에 맞게."
+          description="목표를 고르면 보수적이고 점진적인 시작안을 제안합니다. 저장한 프로필과 오늘 체크인이 있으면 함께 반영합니다."
+        />
+        <div className="program-grid">
+          <div className="program-selector">
+            <p className="small-label">주요 목표</p>
+            <div className="goal-pills">
+              {(Object.keys(goalCopy) as Array<keyof typeof goalCopy>).map(
+                item => (
+                  <button
+                    key={item}
+                    onClick={() => onChangeGoal(item)}
+                    className={goal === item ? "is-selected" : ""}
+                  >
+                    {item}
+                  </button>
+                )
+              )}
+            </div>
+            <button className="profile-link" onClick={onOpenProfile}>
+              연령·체중·경험 수준 설정 <ArrowRight size={14} />
+            </button>
+            <button
+              className="profile-link preference-link"
+              onClick={onApplySavedPreferences}
+            >
+              저장한 선호 조건으로 탐색 <ArrowRight size={14} />
+            </button>
+            <div className="program-note">
+              <Sparkles size={18} />
+              <p>
+                <strong>권장 원칙</strong>
+                <br />
+                처음 2주간은 운동 전후 불편감·피로를 관찰하며 강도보다 일관성을
+                우선하세요.
+              </p>
+            </div>
+          </div>
+          <div className="program-card">
+            <div>
+              <h3>{plan.title}</h3>
+              <p className="program-meta">
+                {plan.sessionsPerWeek} · {plan.targetRpe}
+              </p>
+              <p>
+                {plan.note} {plan.personalizationNote}
+              </p>
+              <p className="profile-context">{plan.sexConsideration}</p>
+            </div>
+            <div className="program-exercise-list">
+              {plan.recommendations.map((name, index) => (
+                <div key={name}>
+                  <span>0{index + 1}</span>
+                  <b>{name}</b>
+                  <Check size={16} />
+                </div>
+              ))}
+            </div>
+            <button className="outline-button" onClick={onGoToExplore}>
+              운동 구성 살펴보기 <ArrowRight size={16} />
+            </button>
+          </div>
+        </div>
+      </section>
     </section>
   );
 }
@@ -542,13 +536,11 @@ function WeeklyPlanPanel({
   return (
     <section className="weekly-plan-section section-pad">
       <SectionTitle
-        eyebrow="WEEKLY RHYTHM"
         title="계획을 체크하고, 조절하며 이어가세요."
         description="완료 체크는 이 브라우저에만 저장됩니다. 실제 운동 기록과는 구분해 두고, 컨디션이 낮은 날에는 미루거나 더 가볍게 바꿔도 됩니다."
       />
       <div className="weekly-plan-grid">
         <aside className="weekly-summary">
-          <p className="eyebrow">THIS WEEK · LOCAL ONLY</p>
           <h3>
             {insight.completed} / {insight.total} 세션
           </h3>

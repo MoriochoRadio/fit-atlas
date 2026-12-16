@@ -16,7 +16,7 @@ export function ExploreFilterResultSummary({
   return (
     <section className="explore-result-summary" aria-live="polite">
       <div>
-        <p className="small-label">FILTERED RESULTS</p>
+        <p className="small-label">검색 결과</p>
         <b>
           {filteredCount.toLocaleString()}
           <small>개 일치</small>

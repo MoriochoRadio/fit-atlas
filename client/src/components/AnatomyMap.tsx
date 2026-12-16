@@ -168,33 +168,13 @@ export function AnatomyMap({
           있습니다. 현재 선택 부위는 {selectedRegions.join("·")}입니다.
         </desc>
         <defs>
-          <linearGradient id="body-volume" x1="0" x2="1">
-            <stop stopColor="#d9e1d9" />
-            <stop offset=".5" stopColor="#fcfdf9" />
-            <stop offset="1" stopColor="#b9c6ba" />
-          </linearGradient>
-          <linearGradient id="muscle-volume" x1="0" x2="1">
-            <stop stopColor="#8fa957" />
-            <stop offset=".5" stopColor="#d7ff4f" />
-            <stop offset="1" stopColor="#5c7334" />
-          </linearGradient>
-          <linearGradient id="primary-volume" x1="0" x2="1">
-            <stop stopColor="#d95745" />
-            <stop offset=".5" stopColor="#ff846d" />
-            <stop offset="1" stopColor="#a9322a" />
-          </linearGradient>
-          <linearGradient id="support-volume" x1="0" x2="1">
-            <stop stopColor="#4f92bd" />
-            <stop offset=".5" stopColor="#8cd4ff" />
-            <stop offset="1" stopColor="#27678f" />
-          </linearGradient>
           <filter id="body-shadow">
             <feDropShadow
               dx="8"
               dy="12"
               stdDeviation="8"
-              floodColor="#17312c"
-              floodOpacity=".22"
+              floodColor="#14192b"
+              floodOpacity=".16"
             />
           </filter>
         </defs>
@@ -239,11 +219,11 @@ export function AnatomyMap({
         </g>
       </svg>
       <div className="anatomy-model-readout">
-        <span>{view === "front" ? "FRONT / DRAG 3D" : "BACK / DRAG 3D"}</span>
+        <span>{view === "front" ? "앞면" : "뒷면"}</span>
         <b>{selectedLabel}</b>
         <small>
           {muscleRoles
-            ? "주동근 코랄 · 협응근 블루"
+            ? "주동근 파랑 · 협응근 황토"
             : "드래그하여 회전 · 복수 선택 가능"}
         </small>
       </div>

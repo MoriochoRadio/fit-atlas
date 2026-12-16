@@ -118,14 +118,13 @@ export function ExploreScene({
     >
       <section id="explore" className="explore-section section-pad">
         <SectionTitle
-          eyebrow="EXERCISE LIBRARY"
           title="움직임을 지식으로 익히세요."
           description={`개인용 정적 큐레이션: ${catalogStats.categoryCount}개 카테고리 · ${catalogStats.exerciseCount}개 운동. 카테고리와 목적, 장비로 탐색하고 올바른 자세·효과·안전 단서를 확인하세요.`}
           action={
             <div className="library-actions">
               <span className="library-count">
-                {filteredExercises.length} MATCHES · {catalogExercises.length}/
-                {catalogStats.exerciseCount}
+                일치 {filteredExercises.length}개 · 불러옴{" "}
+                {catalogExercises.length}/{catalogStats.exerciseCount}
               </span>
             </div>
           }
@@ -171,7 +170,6 @@ export function ExploreScene({
           >
             <div className="quick-category-head">
               <div>
-                <p className="small-label">EXERCISE TYPE</p>
                 <b>운동 종류 빠른 선택</b>
                 <span aria-live="polite">
                   {category === "전체"
@@ -208,7 +206,7 @@ export function ExploreScene({
           </div>
           <div className="advanced-filter-control">
             <div>
-              <p className="small-label">MORE FILTERS</p>
+              <p className="small-label">상세 조건</p>
               <span>
                 {activeFilterLabels.length
                   ? `${activeFilterLabels.length}개 조건 적용됨`
@@ -323,7 +321,6 @@ export function ExploreScene({
           <section className="explore-launcher" aria-label="빠른 운동 시작">
             <div className="explore-launcher-head">
               <div>
-                <p className="eyebrow">01 / CHOOSE A START</p>
                 <h3>어떻게 움직이고 싶나요?</h3>
               </div>
               <p>
@@ -386,7 +383,7 @@ export function ExploreScene({
           aria-label="모바일 탐색 결과 위치"
           aria-live="polite"
         >
-          <span>RESULT ROUTE</span>
+          <span>표시 중</span>
           <b>
             {visibleExercises.length} / {filteredExercises.length}
           </b>
@@ -409,18 +406,6 @@ export function ExploreScene({
               onAlt={() => onFindEasier(exercise)}
             />
           ))}
-        </div>
-        <div className="saved-exercise-panels" aria-label="빠른 운동 탐색">
-          <SavedExercisePanel
-            kind="recent"
-            exercises={recentExercises}
-            onOpen={onOpenSavedExercise}
-          />
-          <SavedExercisePanel
-            kind="favorite"
-            exercises={favoriteExercises}
-            onOpen={onOpenSavedExercise}
-          />
         </div>
         {filteredExercises.length === 0 && (
           <div className="empty-library">
@@ -488,6 +473,18 @@ export function ExploreScene({
               </button>
             </div>
           )}
+        <div className="saved-exercise-panels" aria-label="빠른 운동 탐색">
+          <SavedExercisePanel
+            kind="recent"
+            exercises={recentExercises}
+            onOpen={onOpenSavedExercise}
+          />
+          <SavedExercisePanel
+            kind="favorite"
+            exercises={favoriteExercises}
+            onOpen={onOpenSavedExercise}
+          />
+        </div>
       </section>
     </section>
   );

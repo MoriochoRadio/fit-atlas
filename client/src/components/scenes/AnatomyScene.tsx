@@ -57,15 +57,14 @@ export function AnatomyScene({
     >
       <section id="anatomy" className="anatomy-section section-pad">
         <SectionTitle
-          eyebrow="BODY ATLAS"
           title="부위를 누르면, 필요한 움직임이 보입니다."
           description="신체 지도의 부위를 선택해 연관 운동과 회복 관점을 확인하세요. 통증 정보는 교육 목적이며 진단이나 치료가 아닙니다."
         />
         <div className="anatomy-grid">
           <div className="body-map-card">
             <div className="map-head">
-              <span>INTERACTIVE 3D MUSCLE MODEL</span>
-              <span className="live-dot">DRAG · MULTI SELECT</span>
+              <span>인체 근육 지도</span>
+              <span className="live-dot">좌우로 끌어 회전 · 여러 부위 선택</span>
             </div>
             <AnatomyMap
               activeRegion={activeRegion}
@@ -94,11 +93,6 @@ export function AnatomyScene({
           </div>
           <div className="anatomy-info">
             <div className="region-title">
-              <p className="eyebrow">
-                {selectedAnatomyRegions.length > 1
-                  ? "COMPOUND MUSCLE FILTER"
-                  : "SELECTED MUSCLE / REGION"}
-              </p>
               <h3>
                 {selectedAnatomyRegions.length
                   ? selectedAnatomyRegions.join(" · ")
@@ -128,8 +122,8 @@ export function AnatomyScene({
                 <div>
                   <p className="small-label">
                     {selectedAnatomyRegions.length > 1
-                      ? "COMPOUND EXERCISES"
-                      : "RELATED EXERCISES"}
+                      ? "복합 운동"
+                      : "관련 운동"}
                   </p>
                   <b>
                     {selectedAnatomyRegions.length
@@ -175,7 +169,6 @@ export function AnatomyScene({
         </div>
         <div className="recovery-card">
           <div>
-            <p className="eyebrow">RECOVERY GUIDE · {activeRegion}</p>
             <h3>{recovery.title}</h3>
             <p>{recovery.intro}</p>
           </div>
@@ -219,7 +212,6 @@ function RecoveryProtocolPanel({ region }: { region: BodyRegion }) {
       aria-label={`${region} 회복 방법 상세`}
     >
       <div className="toolkit-heading">
-        <p className="eyebrow">RECOVERY TOOLKIT</p>
         <h3>도구보다, 반응을 먼저 확인하세요.</h3>
         <p>
           아래 내용은 일반 교육용입니다. 통증을 치료하려 하기보다

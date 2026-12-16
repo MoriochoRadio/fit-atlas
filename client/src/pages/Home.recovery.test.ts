@@ -64,7 +64,9 @@ describe("Home recovery alternative flow", () => {
     fireEvent.click(
       within(topbar as HTMLElement).getByRole("button", { name: /운동 기록/ })
     );
-    expect(screen.getByText("4-WEEK RHYTHM")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "시간·거리·부하의 흐름" })
+    ).toBeTruthy();
     expect(screen.getByText("거리 · 선택")).toBeTruthy();
     expect(screen.getByRole("option", { name: "km" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "m" })).toBeTruthy();
@@ -215,7 +217,7 @@ describe("Home recovery alternative flow", () => {
     expect(workspace).toBeTruthy();
     expect(screen.getByLabelText("오늘 운동 상태 요약")).toBeTruthy();
     expect(
-      within(workspace as HTMLElement).getByText("BALANCE ROUTE")
+      within(workspace as HTMLElement).getByText("전신 균형 루트")
     ).toBeTruthy();
     // 테마·모션 속도는 장면 설정으로 옮겼다.
     expect(
@@ -789,7 +791,7 @@ describe("Home recovery alternative flow", () => {
     expect(
       within(card!).getByLabelText("맨몸 스쿼트 사진 없는 자세 안내")
     ).toBeTruthy();
-    expect(within(card!).getByText("TRAINING BENEFITS")).toBeTruthy();
+    expect(within(card!).getByText("기대 효과")).toBeTruthy();
     expect(
       within(card!).getByText("순서를 한눈에 보는 자세 지도")
     ).toBeTruthy();
@@ -804,12 +806,12 @@ describe("Home recovery alternative flow", () => {
         /낮은 범위부터 균형을 유지하는 앉기·일어서기 흐름/
       )
     ).toBeTruthy();
-    expect(within(card!).getByText("ASCII MOTION SKETCH")).toBeTruthy();
+    expect(within(card!).getByText("동작 도식")).toBeTruthy();
     expect(within(card!).getByText("중심축")).toBeTruthy();
     expect(within(card!).getByText("ROM · 큼")).toBeTruthy();
-    expect(within(card!).getByText("SETUP")).toBeTruthy();
-    expect(within(card!).getByText("FORM CUES")).toBeTruthy();
-    expect(within(card!).getByText("COMMON ERRORS")).toBeTruthy();
+    expect(within(card!).getByText("시작 자세")).toBeTruthy();
+    expect(within(card!).getByText("자세 단서")).toBeTruthy();
+    expect(within(card!).getByText("자주 하는 실수")).toBeTruthy();
     expect(
       within(card!).getByLabelText("맨몸 스쿼트 근거 적용 범위")
     ).toBeTruthy();
@@ -1163,7 +1165,11 @@ describe("Home recovery alternative flow", () => {
 
   it("renders all four conservative cardio interval templates", () => {
     render(createElement(Home));
-    expect(screen.getByText("CARDIO INTERVALS")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        name: "종목에 맞춰, 숨이 무너지기 전에 낮춥니다.",
+      })
+    ).toBeTruthy();
     expect(screen.getAllByText("걷기·달리기 인터벌").length).toBeGreaterThan(0);
     expect(screen.getAllByText("사이클 리듬 인터벌").length).toBeGreaterThan(0);
     expect(screen.getAllByText("로잉 기술 인터벌").length).toBeGreaterThan(0);
@@ -1179,7 +1185,11 @@ describe("Home recovery alternative flow", () => {
 
   it("renders 10, 15, 20, and 30 minute low-noise no-jump circuit templates", () => {
     render(createElement(Home));
-    expect(screen.getByText("QUIET HOME CIRCUITS")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        name: "바닥 충격을 낮추고, 리듬은 이어갑니다.",
+      })
+    ).toBeTruthy();
     expect(
       screen.getAllByText("10분 · 매우 조용한 리셋").length
     ).toBeGreaterThan(0);
@@ -1527,7 +1537,7 @@ describe("Home recovery alternative flow", () => {
     render(createElement(Home));
     expect(
       screen.getByLabelText("모바일 탐색 결과 위치").textContent
-    ).toContain("RESULT ROUTE");
+    ).toContain("표시 중");
     expect(
       screen.getByLabelText("선택 부위 운동 비교 요약").textContent
     ).toContain("공통 자극");

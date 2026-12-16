@@ -20,7 +20,6 @@ export function WellnessScene() {
     <section className="scene-view scene-view-wellness">
       <section id="wellness" className="wellness-section section-pad">
         <SectionTitle
-          eyebrow="WHOLE-PERSON WELLNESS"
           title="회복도 훈련의 일부입니다."
           description="영양, 수면, 열 노출은 운동을 대체하는 비법이 아니라, 일관된 훈련을 지지하는 생활 습관의 일부로 다룹니다."
         />
@@ -33,7 +32,6 @@ export function WellnessScene() {
 
       <section id="cardio-intervals" className="interval-section section-pad">
         <SectionTitle
-          eyebrow="CARDIO INTERVALS"
           title="종목에 맞춰, 숨이 무너지기 전에 낮춥니다."
           description="모든 템플릿은 입문·회복 우선의 출발점입니다. 말하기 검사와 RPE가 계획보다 우선하며, 통증·어지러움·비정상적 숨참은 중단 신호입니다."
         />
@@ -68,7 +66,6 @@ export function WellnessScene() {
 
       <section id="quiet-circuits" className="interval-section section-pad">
         <SectionTitle
-          eyebrow="QUIET HOME CIRCUITS"
           title="바닥 충격을 낮추고, 리듬은 이어갑니다."
           description="아파트·공유 주거 환경을 고려한 무점프 전신 서킷입니다. 발소리·호흡·자세 중 하나라도 통제되지 않으면 보폭·반복·라운드를 먼저 줄이세요."
         />
@@ -103,7 +100,6 @@ export function WellnessScene() {
 
       <section id="start-safely" className="life-stage-section section-pad">
         <SectionTitle
-          eyebrow="START SAFELY"
           title="시작 조건을 먼저 맞추고, 한 번에 하나만 조절합니다."
           description="이 안내는 개인 진단·치료·운동 처방이 아닌 일반 정보입니다. 임신·산후 상태, 질환, 수술·부상 이력 또는 새 증상은 의료진의 안내를 우선하세요."
         />
@@ -121,7 +117,6 @@ export function WellnessScene() {
         <div className="life-stage-grid">
           {lifeStageGuides.map(guide => (
             <article key={guide.id}>
-              <p className="eyebrow">GENERAL STARTING POINT</p>
               <h3>{guide.title}</h3>
               <p>{guide.scope}</p>
               <h4>시작</h4>
@@ -147,7 +142,6 @@ export function WellnessScene() {
       <section className="evidence-section">
         <div>
           <BookOpen size={21} />
-          <p className="eyebrow">EVIDENCE FIRST</p>
           <h2>
             근거를 남기고,
             <br />
@@ -190,7 +184,6 @@ function WellnessCard({
       <span className="wellness-index">
         {String(index + 1).padStart(2, "0")}
       </span>
-      <p className="eyebrow">{card.eyebrow}</p>
       <h3>{card.title}</h3>
       <p>{card.text}</p>
       {expanded && (

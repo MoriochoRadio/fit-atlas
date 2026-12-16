@@ -14,7 +14,6 @@ export function SavedExercisePanel({
 }: SavedExercisePanelProps) {
   const isRecent = kind === "recent";
   const title = isRecent ? "최근 본 운동" : "즐겨찾기";
-  const eyebrow = isRecent ? "RECENTLY VIEWED" : "FAVORITES";
   const emptyTitle = isRecent
     ? "아직 다시 볼 운동이 없습니다."
     : "아직 즐겨찾는 운동이 없습니다.";
@@ -30,10 +29,9 @@ export function SavedExercisePanel({
     >
       <div className="saved-exercise-head">
         <div>
-          <p className="small-label">
-            <Icon size={13} /> {eyebrow}
-          </p>
-          <h3>{title}</h3>
+          <h3>
+            <Icon size={16} aria-hidden="true" /> {title}
+          </h3>
         </div>
         <span className="saved-exercise-count">{exercises.length}</span>
       </div>

@@ -76,7 +76,7 @@ export function ExerciseCard({
       <ExerciseCardSummary exercise={exercise} />
       {expanded && (
         <div id={detailId} className="exercise-detail">
-          <p className="small-label">TRAINING BENEFITS</p>
+          <p className="small-label">기대 효과</p>
           <div className="benefit-row">
             {exercise.benefits.map(benefit => (
               <span key={benefit}>{benefit}</span>
@@ -102,7 +102,7 @@ export function ExerciseCard({
               />
             </section>
           )}
-          <p className="small-label">SETUP</p>
+          <p className="small-label">시작 자세</p>
           <ol>
             {detail.setup.map((step, stepIndex) => (
               <li key={step}>
@@ -111,7 +111,7 @@ export function ExerciseCard({
               </li>
             ))}
           </ol>
-          <p className="small-label">FORM CUES</p>
+          <p className="small-label">자세 단서</p>
           <ol>
             {exercise.cues.map((cue, cueIndex) => (
               <li key={cue}>
@@ -122,7 +122,7 @@ export function ExerciseCard({
           </ol>
           <div className="detail-grid">
             <div>
-              <p className="small-label">EASIER</p>
+              <p className="small-label">쉬운 변형</p>
               <ul>
                 {detail.regressions.map(item => (
                   <li key={item}>{item}</li>
@@ -130,7 +130,7 @@ export function ExerciseCard({
               </ul>
             </div>
             <div>
-              <p className="small-label">NEXT STEP</p>
+              <p className="small-label">다음 단계</p>
               <ul>
                 {detail.progressions.map(item => (
                   <li key={item}>{item}</li>
@@ -138,7 +138,7 @@ export function ExerciseCard({
               </ul>
             </div>
           </div>
-          <p className="small-label">COMMON ERRORS</p>
+          <p className="small-label">자주 하는 실수</p>
           <ul className="detail-errors">
             {detail.commonMistakes.map(item => (
               <li key={item}>{item}</li>
@@ -156,7 +156,7 @@ export function ExerciseCard({
             className="evidence-scope"
             aria-label={`${exercise.name} 근거 적용 범위`}
           >
-            <p className="small-label">EVIDENCE SCOPE</p>
+            <p className="small-label">근거 적용 범위</p>
             <p>{evidence.sourceLabel}</p>
             <p>{evidence.guidanceLabel}</p>
             <small>{evidence.limit}</small>
@@ -200,7 +200,6 @@ function TextExerciseGuide({
     >
       <div className="text-guide-head">
         <div>
-          <p className="small-label">TEXT MOVEMENT MAP</p>
           <h4>순서를 한눈에 보는 자세 지도</h4>
         </div>
         <span>
@@ -215,7 +214,7 @@ function TextExerciseGuide({
           aria-label={`${exerciseName} ASCII 동작 도식`}
         >
           <div className="ascii-legend">
-            <p className="small-label">ASCII MOTION SKETCH</p>
+            <p className="small-label">동작 도식</p>
             <div>
               <span>{presentation.categoryLabel}</span>
               <span>● {presentation.regionLabel}</span>

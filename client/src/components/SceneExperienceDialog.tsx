@@ -59,7 +59,6 @@ export function SceneExperienceDialog({
     >
       <div className="modal-head">
         <div>
-          <p className="eyebrow">SCENE EXPERIENCE</p>
           <h2 id="scene-settings-title">장면 전환 설정</h2>
         </div>
         <button onClick={onClose} className="icon-button" aria-label="닫기">
@@ -88,7 +87,7 @@ export function SceneExperienceDialog({
           </span>
         </label>
         <article className="last-scene-status">
-          <span>LAST SCENE</span>
+          <span>마지막 화면</span>
           <b>{sceneLabel}</b>
           <p>마지막으로 본 장면은 다음 접속 시 자동으로 복원됩니다.</p>
         </article>
