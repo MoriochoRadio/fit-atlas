@@ -12,8 +12,12 @@ import type { BodyRegion, Exercise } from "@/lib/catalogTypes";
 import {
   Activity,
   ArrowRight,
+  BarChart3,
   HeartPulse,
+  House,
   Menu,
+  Minus,
+  PersonStanding,
   Plus,
   Search,
   ShieldCheck,
@@ -796,6 +800,14 @@ export default function Home() {
   // 처음 온 사람에게는 0%·0/3·0건만 가득한 대시보드가 먼저 보였다.
   // 쌓인 기록이 있을 때만 주간 리포트를 띄우고, 그 전에는 할 일을 먼저 보여준다.
   const hasTrainingHistory = logs.length > 0 || weeklyPlanInsight.completed > 0;
+  // 기록은 새것을 앞에 붙여 저장하지만, 가져온 백업은 순서가 섞여 있을 수 있다.
+  const recentLogs = useMemo(
+    () =>
+      [...logs].sort((a, b) =>
+        a.date === b.date ? 0 : a.date < b.date ? 1 : -1
+      ),
+    [logs]
+  );
 
   const weeklyCompletionPercent = weeklyPlanInsight.total
     ? Math.round((weeklyPlanInsight.completed / weeklyPlanInsight.total) * 100)
@@ -1111,6 +1123,21 @@ export default function Home() {
     () => describeChangeFromLast(logs, form),
     [form, logs]
   );
+  const lastLogForExercise = useMemo(
+    () => recentLogs.find(log => log.exercise === form.exercise) ?? null,
+    [recentLogs, form.exercise]
+  );
+  /** − / + 단추. 빈 칸이나 숫자가 아닌 값은 0에서 시작하고 0 아래로 내려가지 않는다. */
+  const stepLogField = (
+    field: "sets" | "reps" | "load" | "minutes",
+    delta: number
+  ) =>
+    setForm(current => {
+      const value = Number(current[field]);
+      const base = Number.isFinite(value) ? value : 0;
+      const next = Math.max(0, Math.round((base + delta) * 10) / 10);
+      return { ...current, [field]: String(next) };
+    });
   /** 종목을 고르면 그 종목의 직전 기록으로 나머지 칸을 채운다. */
   const selectLogExercise = (exercise: string) =>
     setForm(current => buildLogFormValues(logs, exercise, current.date));
@@ -1674,6 +1701,28 @@ export default function Home() {
             aria-label="주요 메뉴"
           >
             <a
+              href="#top"
+              aria-current={activeScene === "home" ? "page" : undefined}
+              onClick={event => {
+                event.preventDefault();
+                navigateToScene("home");
+              }}
+            >
+              <House size={18} aria-hidden="true" />
+              오늘
+            </a>
+            <a
+              href="#session"
+              aria-current={activeScene === "session" ? "page" : undefined}
+              onClick={event => {
+                event.preventDefault();
+                navigateToScene("session");
+              }}
+            >
+              <Timer size={18} aria-hidden="true" />
+              세션 설계
+            </a>
+            <a
               href="#explore"
               aria-current={activeScene === "explore" ? "page" : undefined}
               onClick={event => {
@@ -1681,6 +1730,7 @@ export default function Home() {
                 navigateToScene("explore");
               }}
             >
+              <Search size={18} aria-hidden="true" />
               운동 탐색
             </a>
             <a
@@ -1691,6 +1741,7 @@ export default function Home() {
                 navigateToScene("anatomy");
               }}
             >
+              <PersonStanding size={18} aria-hidden="true" />
               바디 맵
             </a>
             <a
@@ -1701,6 +1752,7 @@ export default function Home() {
                 navigateToScene("progress");
               }}
             >
+              <BarChart3 size={18} aria-hidden="true" />
               기록 분석
             </a>
             <a
@@ -1711,6 +1763,7 @@ export default function Home() {
                 navigateToScene("wellness");
               }}
             >
+              <HeartPulse size={18} aria-hidden="true" />
               웰니스
             </a>
             <button
@@ -1883,6 +1936,7 @@ export default function Home() {
             sessionEnvironment={sessionEnvironment}
             sessionDuration={sessionDuration}
             hasTrainingHistory={hasTrainingHistory}
+            recentLogs={recentLogs}
             weeklyPlan={weeklyPlan}
             weeklyPlanInsight={weeklyPlanInsight}
             weeklyCompletionPercent={weeklyCompletionPercent}
@@ -2142,31 +2196,6 @@ export default function Home() {
               <strong>종목·시간·RPE</strong>부터 남기고, 세트·횟수·중량은
               기억나는 만큼 입력하세요.
             </p>
-            {recentLoggedExercises.length > 0 && (
-              <div className="log-recent-exercises">
-                <p className="small-label">최근 기록한 운동</p>
-                <div role="group" aria-label="최근 기록한 운동 다시 고르기">
-                  {recentLoggedExercises.map(exercise => (
-                    <button
-                      key={exercise}
-                      type="button"
-                      className={
-                        form.exercise === exercise ? "is-selected" : ""
-                      }
-                      aria-pressed={form.exercise === exercise}
-                      onClick={() => selectLogExercise(exercise)}
-                    >
-                      {exercise}
-                    </button>
-                  ))}
-                </div>
-                {logChangeFromLast && (
-                  <p className="log-change-hint" aria-live="polite">
-                    {logChangeFromLast}
-                  </p>
-                )}
-              </div>
-            )}
             {activeSafetyThresholds.length > 0 && (
               <div className="log-safety-notice" role="status">
                 <ShieldCheck size={16} />
@@ -2179,8 +2208,286 @@ export default function Home() {
               </div>
             )}
             <div className="log-form">
-              <div className="form-grid">
-                <label>
+              <section className="log-block log-exercise-block">
+                <div className="log-exercise-fields">
+                  <label className="log-search">
+                    운동 검색
+                    <span className="log-search-box">
+                      <Search size={16} aria-hidden="true" />
+                      <input
+                        value={logExerciseQuery}
+                        placeholder="예: 팔굽혀펴기, 허벅지, 스쿼트"
+                        aria-label="기록할 운동 검색"
+                        onChange={event =>
+                          setLogExerciseQuery(event.target.value)
+                        }
+                      />
+                    </span>
+                  </label>
+                  <label>
+                    운동
+                    <select
+                      value={form.exercise}
+                      onChange={event => selectLogExercise(event.target.value)}
+                    >
+                      {/* 지금 고른 종목이 검색과 안 맞아도 select 값은 살아 있어야 하므로
+                          따로 묶어 두되, 검색 결과와 섞이지 않게 한다. */}
+                      {logExerciseOptions.selected && (
+                        <optgroup label="지금 선택">
+                          <option>{logExerciseOptions.selected.name}</option>
+                        </optgroup>
+                      )}
+                      {logExerciseQuery.trim() ? (
+                        <optgroup label="검색 결과">
+                          {logExerciseOptions.matched.map(exercise => (
+                            <option key={exercise.id}>{exercise.name}</option>
+                          ))}
+                        </optgroup>
+                      ) : (
+                        logExerciseOptions.matched.map(exercise => (
+                          <option key={exercise.id}>{exercise.name}</option>
+                        ))
+                      )}
+                    </select>
+                    <small className="log-exercise-count">
+                      {logExerciseQuery.trim()
+                        ? `${logExerciseOptions.matched.length}개 일치`
+                        : `${logExerciseOptions.matched.length}개 전체`}
+                    </small>
+                  </label>
+                </div>
+                {recentLoggedExercises.length > 0 && (
+                  <div className="log-recent-exercises">
+                    <p className="small-label">최근 기록한 운동</p>
+                    <div role="group" aria-label="최근 기록한 운동 다시 고르기">
+                      {recentLoggedExercises.map(exercise => (
+                        <button
+                          key={exercise}
+                          type="button"
+                          className={
+                            form.exercise === exercise ? "is-selected" : ""
+                          }
+                          aria-pressed={form.exercise === exercise}
+                          onClick={() => selectLogExercise(exercise)}
+                        >
+                          {exercise}
+                        </button>
+                      ))}
+                    </div>
+                    {logChangeFromLast && (
+                      <p className="log-change-hint" aria-live="polite">
+                        {logChangeFromLast}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              <section className="log-block" aria-label="세트 입력">
+                <div className="log-stepper-row">
+                  <div className="log-stepper">
+                    <label>
+                      세트
+                      <input
+                        inputMode="numeric"
+                        value={form.sets}
+                        onChange={event =>
+                          setForm({ ...form, sets: event.target.value })
+                        }
+                        aria-invalid={logErrors.sets ? true : undefined}
+                      />
+                      {logErrors.sets && (
+                        <small className="log-field-error" role="alert">
+                          {logErrors.sets}
+                        </small>
+                      )}
+                    </label>
+                    <button
+                      type="button"
+                      className="log-step log-step-down"
+                      aria-label="세트 1 줄이기"
+                      onClick={() => stepLogField("sets", -1)}
+                    >
+                      <Minus size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      className="log-step log-step-up"
+                      aria-label="세트 1 늘리기"
+                      onClick={() => stepLogField("sets", 1)}
+                    >
+                      <Plus size={18} />
+                    </button>
+                  </div>
+                  <div className="log-stepper">
+                    <label>
+                      횟수
+                      <input
+                        inputMode="numeric"
+                        value={form.reps}
+                        onChange={event =>
+                          setForm({ ...form, reps: event.target.value })
+                        }
+                        aria-invalid={logErrors.reps ? true : undefined}
+                      />
+                      {logErrors.reps && (
+                        <small className="log-field-error" role="alert">
+                          {logErrors.reps}
+                        </small>
+                      )}
+                    </label>
+                    <button
+                      type="button"
+                      className="log-step log-step-down"
+                      aria-label="횟수 1 줄이기"
+                      onClick={() => stepLogField("reps", -1)}
+                    >
+                      <Minus size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      className="log-step log-step-up"
+                      aria-label="횟수 1 늘리기"
+                      onClick={() => stepLogField("reps", 1)}
+                    >
+                      <Plus size={18} />
+                    </button>
+                  </div>
+                  <div className="log-stepper">
+                    <label>
+                      중량 (kg)
+                      <input
+                        inputMode="decimal"
+                        value={form.load}
+                        onChange={event =>
+                          setForm({ ...form, load: event.target.value })
+                        }
+                        aria-invalid={logErrors.load ? true : undefined}
+                      />
+                      {logErrors.load && (
+                        <small className="log-field-error" role="alert">
+                          {logErrors.load}
+                        </small>
+                      )}
+                    </label>
+                    <button
+                      type="button"
+                      className="log-step log-step-down"
+                      aria-label="중량 2.5 줄이기"
+                      onClick={() => stepLogField("load", -2.5)}
+                    >
+                      <Minus size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      className="log-step log-step-up"
+                      aria-label="중량 2.5 늘리기"
+                      onClick={() => stepLogField("load", 2.5)}
+                    >
+                      <Plus size={18} />
+                    </button>
+                  </div>
+                </div>
+                <LogSetPreview
+                  sets={form.sets}
+                  reps={form.reps}
+                  load={form.load}
+                  previous={lastLogForExercise}
+                />
+              </section>
+
+              <section className="log-block log-detail-block">
+                <div className="log-detail-grid">
+                  <div className="log-stepper">
+                    <label>
+                      운동 시간 (분)
+                      <input
+                        inputMode="numeric"
+                        value={form.minutes}
+                        onChange={event =>
+                          setForm({ ...form, minutes: event.target.value })
+                        }
+                        aria-invalid={logErrors.minutes ? true : undefined}
+                      />
+                      {logErrors.minutes && (
+                        <small className="log-field-error" role="alert">
+                          {logErrors.minutes}
+                        </small>
+                      )}
+                    </label>
+                    <button
+                      type="button"
+                      className="log-step log-step-down"
+                      aria-label="운동 5 줄이기"
+                      onClick={() => stepLogField("minutes", -5)}
+                    >
+                      <Minus size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      className="log-step log-step-up"
+                      aria-label="운동 5 늘리기"
+                      onClick={() => stepLogField("minutes", 5)}
+                    >
+                      <Plus size={18} />
+                    </button>
+                  </div>
+                  <label className="log-distance">
+                    거리 · 선택
+                    <span className="log-distance-box">
+                      <input
+                        inputMode="decimal"
+                        placeholder="러닝·사이클·로잉·수영"
+                        value={form.distance}
+                        onChange={event =>
+                          setForm({ ...form, distance: event.target.value })
+                        }
+                      />
+                      <select
+                        value={form.distanceUnit}
+                        aria-label="거리 단위"
+                        onChange={event =>
+                          setForm({
+                            ...form,
+                            distanceUnit: event.target.value as "km" | "m",
+                          })
+                        }
+                      >
+                        <option value="km">km</option>
+                        <option value="m">m</option>
+                      </select>
+                    </span>
+                    {logErrors.distance && (
+                      <small className="log-field-error" role="alert">
+                        {logErrors.distance}
+                      </small>
+                    )}
+                  </label>
+                </div>
+                <label className="log-rpe">
+                  주관적 강도 RPE <span>{form.intensity}/10</span>
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={form.intensity}
+                    style={
+                      {
+                        "--range-pct": `${((Number(form.intensity) - 1) / 9) * 100}%`,
+                      } as React.CSSProperties
+                    }
+                    onChange={event =>
+                      setForm({ ...form, intensity: event.target.value })
+                    }
+                  />
+                  <small className="log-rpe-scale" aria-hidden="true">
+                    <i>가볍게</i>
+                    <i>보통</i>
+                    <i>힘듦</i>
+                    <i>최대</i>
+                  </small>
+                </label>
+                <label className="log-date">
                   운동 날짜
                   <input
                     type="date"
@@ -2197,161 +2504,17 @@ export default function Home() {
                     </small>
                   )}
                 </label>
-                <label>
-                  운동 검색
-                  <input
-                    value={logExerciseQuery}
-                    placeholder="예: 팔굽혀펴기, 허벅지, 스쿼트"
-                    aria-label="기록할 운동 검색"
-                    onChange={event => setLogExerciseQuery(event.target.value)}
-                  />
-                </label>
-                <label>
-                  운동
-                  <select
-                    value={form.exercise}
-                    onChange={event => selectLogExercise(event.target.value)}
-                  >
-                    {/* 지금 고른 종목이 검색과 안 맞아도 select 값은 살아 있어야 하므로
-                        따로 묶어 두되, 검색 결과와 섞이지 않게 한다. */}
-                    {logExerciseOptions.selected && (
-                      <optgroup label="지금 선택">
-                        <option>{logExerciseOptions.selected.name}</option>
-                      </optgroup>
-                    )}
-                    {logExerciseQuery.trim() ? (
-                      <optgroup label="검색 결과">
-                        {logExerciseOptions.matched.map(exercise => (
-                          <option key={exercise.id}>{exercise.name}</option>
-                        ))}
-                      </optgroup>
-                    ) : (
-                      logExerciseOptions.matched.map(exercise => (
-                        <option key={exercise.id}>{exercise.name}</option>
-                      ))
-                    )}
-                  </select>
-                  <small className="log-exercise-count">
-                    {logExerciseQuery.trim()
-                      ? `${logExerciseOptions.matched.length}개 일치`
-                      : `${logExerciseOptions.matched.length}개 전체`}
-                  </small>
-                </label>
-              </div>
-              <div className="form-grid">
-                <label>
-                  세트
-                  <input
-                    inputMode="numeric"
-                    value={form.sets}
-                    onChange={event =>
-                      setForm({ ...form, sets: event.target.value })
-                    }
-                    aria-invalid={logErrors.sets ? true : undefined}
-                  />
-                  {logErrors.sets && (
-                    <small className="log-field-error" role="alert">
-                      {logErrors.sets}
-                    </small>
-                  )}
-                </label>
-                <label>
-                  횟수
-                  <input
-                    inputMode="numeric"
-                    value={form.reps}
-                    onChange={event =>
-                      setForm({ ...form, reps: event.target.value })
-                    }
-                    aria-invalid={logErrors.reps ? true : undefined}
-                  />
-                  {logErrors.reps && (
-                    <small className="log-field-error" role="alert">
-                      {logErrors.reps}
-                    </small>
-                  )}
-                </label>
-                <label>
-                  중량 (kg)
-                  <input
-                    inputMode="decimal"
-                    value={form.load}
-                    onChange={event =>
-                      setForm({ ...form, load: event.target.value })
-                    }
-                    aria-invalid={logErrors.load ? true : undefined}
-                  />
-                  {logErrors.load && (
-                    <small className="log-field-error" role="alert">
-                      {logErrors.load}
-                    </small>
-                  )}
-                </label>
-                <label>
-                  운동 시간 (분)
-                  <input
-                    inputMode="numeric"
-                    value={form.minutes}
-                    onChange={event =>
-                      setForm({ ...form, minutes: event.target.value })
-                    }
-                    aria-invalid={logErrors.minutes ? true : undefined}
-                  />
-                  {logErrors.minutes && (
-                    <small className="log-field-error" role="alert">
-                      {logErrors.minutes}
-                    </small>
-                  )}
-                </label>
-                <label>
-                  거리 · 선택
-                  <input
-                    inputMode="decimal"
-                    placeholder="러닝·사이클·로잉·수영"
-                    value={form.distance}
-                    onChange={event =>
-                      setForm({ ...form, distance: event.target.value })
-                    }
-                  />
-                  <select
-                    value={form.distanceUnit}
-                    onChange={event =>
-                      setForm({
-                        ...form,
-                        distanceUnit: event.target.value as "km" | "m",
-                      })
-                    }
-                  >
-                    <option value="km">km</option>
-                    <option value="m">m</option>
-                  </select>
-                  {logErrors.distance && (
-                    <small className="log-field-error" role="alert">
-                      {logErrors.distance}
-                    </small>
-                  )}
-                </label>
-              </div>
-              <label>
-                주관적 강도 RPE <span>{form.intensity}/10</span>
-                <input
-                  type="range"
-                  min="1"
-                  max="10"
-                  value={form.intensity}
-                  onChange={event =>
-                    setForm({ ...form, intensity: event.target.value })
-                  }
-                />
-              </label>
+              </section>
               <p className="form-safety">
                 <ShieldCheck size={15} /> 거리 단위는 러닝·사이클에는 km,
                 로잉·수영에는 m를 사용하세요. 수치가 불확실하면 낮게 추정하거나
                 다음 기록부터 보완해도 됩니다.
               </p>
-              <button className="dark-button form-submit" onClick={addLog}>
-                이 기록 저장하기 <ArrowRight size={16} />
-              </button>
+              <div className="log-submit-bar">
+                <button className="dark-button form-submit" onClick={addLog}>
+                  이 기록 저장하기
+                </button>
+              </div>
             </div>
           </ModalDialog>
         )}
@@ -2853,5 +3016,66 @@ function AtlasNodeDialog({
         </div>
       </div>
     </ModalDialog>
+  );
+}
+
+/**
+ * 이 기록이 남기는 세트를 표로 보여 준다. 저장 형식은 "세트 × 횟수 × 중량" 한 줄이라
+ * 세트마다 값이 같다. 직전 같은 종목 기록이 있으면 "이전" 칸에 나란히 둔다.
+ */
+function LogSetPreview({
+  sets,
+  reps,
+  load,
+  previous,
+}: {
+  sets: string;
+  reps: string;
+  load: string;
+  previous: TrainingLog | null;
+}) {
+  const setCount = Math.floor(Number(sets));
+  const repCount = Number(reps);
+  const weight = Number(load);
+  if (!Number.isFinite(setCount) || setCount < 1 || !Number.isFinite(repCount))
+    return null;
+  const shown = Math.min(setCount, 6);
+  const hasLoad = Number.isFinite(weight) && weight > 0;
+  const volume = hasLoad ? setCount * repCount * weight : setCount * repCount;
+  const previousText = previous
+    ? previous.load > 0
+      ? `${previous.load}kg × ${previous.reps}`
+      : `${previous.reps}회`
+    : "—";
+  return (
+    <div className="log-set-preview">
+      <table>
+        <caption className="sr-only">저장될 세트 미리 보기</caption>
+        <thead>
+          <tr>
+            <th scope="col">세트</th>
+            <th scope="col">이전</th>
+            <th scope="col">kg</th>
+            <th scope="col">회</th>
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: shown }, (_, index) => (
+            <tr key={index}>
+              <td>{index + 1}</td>
+              <td>{previous && index < previous.sets ? previousText : "—"}</td>
+              <td>{hasLoad ? weight : "—"}</td>
+              <td>{repCount}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        {setCount > shown ? `외 ${setCount - shown}세트 · ` : ""}
+        {hasLoad
+          ? `총 볼륨 ${volume.toLocaleString()}kg`
+          : `총 ${volume.toLocaleString()}회`}
+      </p>
+    </div>
   );
 }
