@@ -168,13 +168,13 @@ export function AnatomyMap({
           있습니다. 현재 선택 부위는 {selectedRegions.join("·")}입니다.
         </desc>
         <defs>
-          <filter id="body-shadow">
+          <filter id="body-shadow" x="-40%" y="-20%" width="180%" height="140%">
             <feDropShadow
-              dx="8"
-              dy="12"
-              stdDeviation="8"
-              floodColor="#14192b"
-              floodOpacity=".16"
+              dx="0"
+              dy="6"
+              stdDeviation="6"
+              floodColor="#16191f"
+              floodOpacity=".1"
             />
           </filter>
         </defs>
