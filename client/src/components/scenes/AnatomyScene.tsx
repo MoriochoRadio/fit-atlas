@@ -64,7 +64,9 @@ export function AnatomyScene({
           <div className="body-map-card">
             <div className="map-head">
               <span>인체 근육 지도</span>
-              <span className="live-dot">좌우로 끌어 회전 · 여러 부위 선택</span>
+              <span className="live-dot">
+                좌우로 끌어 회전 · 여러 부위 선택
+              </span>
             </div>
             <AnatomyMap
               activeRegion={activeRegion}

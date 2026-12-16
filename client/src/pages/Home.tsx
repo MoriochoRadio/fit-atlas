@@ -2096,7 +2096,10 @@ export default function Home() {
             <span>Fit Atlas</span>
           </div>
           <p>움직임을 위한 지식, 일관성을 위한 기록.</p>
-          <p>© 2026 Fit Atlas · 일반 운동 정보이며 진단·치료를 대신하지 않습니다.</p>
+          <p>
+            © 2026 Fit Atlas · 일반 운동 정보이며 진단·치료를 대신하지
+            않습니다.
+          </p>
         </footer>
         {storageUnavailable && (
           <div className="storage-warning" role="status">

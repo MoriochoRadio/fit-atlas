@@ -99,14 +99,13 @@ export function HeroScene({
       <section className="hero">
         <div className="hero-copy">
           <h1>
-            오늘은 <em>무엇을</em>{" "}
-            <br />
+            오늘은 <em>무엇을</em> <br />
             움직일까요?
           </h1>
           <p className="hero-lede">
-            운동 {catalogStats.exerciseCount.toLocaleString()}종의 자세·부위·주의
-            사항을 찾고, 오늘 컨디션에 맞춘 가벼운 세션을 설계해 기록까지
-            이어 갑니다. 기록은 이 기기에만 남습니다.
+            운동 {catalogStats.exerciseCount.toLocaleString()}종의
+            자세·부위·주의 사항을 찾고, 오늘 컨디션에 맞춘 가벼운 세션을 설계해
+            기록까지 이어 갑니다. 기록은 이 기기에만 남습니다.
           </p>
           <div className="hero-actions">
             <button
@@ -452,7 +451,6 @@ export function HeroScene({
         direction={weeklyDirection}
         onOpenSession={() => onNavigate("session")}
       />
-
     </section>
   );
 }

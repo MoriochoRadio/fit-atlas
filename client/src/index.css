@@ -43,11 +43,14 @@
   --radius: 6px;
   --radius-lg: 10px;
   --shadow: 0 1px 2px rgba(20, 25, 43, 0.06), 0 6px 18px rgba(20, 25, 43, 0.06);
-  --shadow-lift: 0 2px 4px rgba(20, 25, 43, 0.08), 0 14px 32px rgba(20, 25, 43, 0.12);
-  --font: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo",
+  --shadow-lift:
+    0 2px 4px rgba(20, 25, 43, 0.08), 0 14px 32px rgba(20, 25, 43, 0.12);
+  --font:
+    "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo",
     "Malgun Gothic", sans-serif;
-  --font-display: "Black Han Sans", "Noto Sans KR", "Apple SD Gothic Neo",
-    "Malgun Gothic", sans-serif;
+  --font-display:
+    "Black Han Sans", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic",
+    sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, "D2Coding", monospace;
   --gutter: clamp(16px, 4vw, 40px);
   --content: 1200px;
