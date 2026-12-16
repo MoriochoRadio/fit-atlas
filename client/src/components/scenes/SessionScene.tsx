@@ -154,16 +154,14 @@ export function SessionScene({
     >
       <section id="session" className="session-section section-pad">
         <SectionTitle
-          title="오늘의 조건으로, 한 세션을 설계하세요."
+          title="세션 설계"
           description="시간·장소·목표를 고르면 오늘의 컨디션에 맞춘 시작 구조를 제안합니다. 부담되면 15분 또는 더 쉬운 환경으로 바꿔도 됩니다."
         />
         <div className={`checkin-card mode-${checkinRecommendation.mode}`}>
           <div className="checkin-head">
             <div>
               <h3>
-                {checkinRecorded
-                  ? checkinRecommendation.title
-                  : "아래 네 가지를 입력해 주세요"}
+                {checkinRecorded ? checkinRecommendation.title : "오늘 컨디션"}
               </h3>
               <p>
                 {checkinRecorded
@@ -229,11 +227,7 @@ export function SessionScene({
         <section className="session-launcher" aria-label="빠른 오늘 세션 시작">
           <div className="session-launcher-head">
             <div>
-              <h3>
-                지금 가능한
-                <br />
-                <em>한 가지</em>를 고르세요.
-              </h3>
+              <h3>빠른 시작</h3>
             </div>
             <p>
               미리 정한 세 가지 시작점입니다. 선택 뒤에는 아래에서
@@ -447,7 +441,7 @@ export function SessionScene({
       />
       <section id="program" className="program-section section-pad">
         <SectionTitle
-          title="오늘의 움직임을, 당신의 목표에 맞게."
+          title="목표별 시작 프로그램"
           description="목표를 고르면 보수적이고 점진적인 시작안을 제안합니다. 저장한 프로필과 오늘 체크인이 있으면 함께 반영합니다."
         />
         <div className="program-grid">
@@ -536,7 +530,7 @@ function WeeklyPlanPanel({
   return (
     <section className="weekly-plan-section section-pad">
       <SectionTitle
-        title="계획을 체크하고, 조절하며 이어가세요."
+        title="이번 주 계획"
         description="완료 체크는 이 브라우저에만 저장됩니다. 실제 운동 기록과는 구분해 두고, 컨디션이 낮은 날에는 미루거나 더 가볍게 바꿔도 됩니다."
       />
       <div className="weekly-plan-grid">

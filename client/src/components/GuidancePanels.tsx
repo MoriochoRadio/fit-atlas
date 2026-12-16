@@ -129,7 +129,7 @@ export function RecoveryPathwayPanel({
     >
       <div className="pathway-heading">
         <div>
-          <h3>불편할 땐, 멈추는 것만이 답은 아닙니다.</h3>
+          <h3>불편할 때 바꿔 할 동작</h3>
           <p>
             이 선택지는 일반 교육용입니다. 위험 신호가 없을 때에만 반응을
             관찰하며 더 쉬운 움직임으로 전환하세요.

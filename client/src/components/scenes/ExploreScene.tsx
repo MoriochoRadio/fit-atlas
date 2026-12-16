@@ -118,7 +118,7 @@ export function ExploreScene({
     >
       <section id="explore" className="explore-section section-pad">
         <SectionTitle
-          title="움직임을 지식으로 익히세요."
+          title="운동 탐색"
           description={`개인용 정적 큐레이션: ${catalogStats.categoryCount}개 카테고리 · ${catalogStats.exerciseCount}개 운동. 카테고리와 목적, 장비로 탐색하고 올바른 자세·효과·안전 단서를 확인하세요.`}
           action={
             <div className="library-actions">

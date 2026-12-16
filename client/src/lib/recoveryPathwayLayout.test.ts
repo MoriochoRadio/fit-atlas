@@ -48,7 +48,11 @@ describe("recovery pathway responsive layout", () => {
   });
 
   it("760px 이하에서 1열로 떨어진다", () => {
-    const at = flat.indexOf("@media (max-width: 760px)");
+    // 장면별 구역에도 760px 규칙이 있으므로, 파일 끝 "반응형" 구역의 것을 본다.
+    const at = flat.indexOf(
+      "@media (max-width: 760px)",
+      flat.indexOf("반응형 ===")
+    );
     expect(at).toBeGreaterThan(-1);
     const scoped = flat.slice(at, at + 4000);
     expect(ruleBody(".pathway-grid", scoped)).toContain(

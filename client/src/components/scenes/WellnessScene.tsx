@@ -20,7 +20,7 @@ export function WellnessScene() {
     <section className="scene-view scene-view-wellness">
       <section id="wellness" className="wellness-section section-pad">
         <SectionTitle
-          title="회복도 훈련의 일부입니다."
+          title="웰니스"
           description="영양, 수면, 열 노출은 운동을 대체하는 비법이 아니라, 일관된 훈련을 지지하는 생활 습관의 일부로 다룹니다."
         />
         <div className="wellness-grid">
@@ -32,7 +32,7 @@ export function WellnessScene() {
 
       <section id="cardio-intervals" className="interval-section section-pad">
         <SectionTitle
-          title="종목에 맞춰, 숨이 무너지기 전에 낮춥니다."
+          title="종목별 인터벌·호흡"
           description="모든 템플릿은 입문·회복 우선의 출발점입니다. 말하기 검사와 RPE가 계획보다 우선하며, 통증·어지러움·비정상적 숨참은 중단 신호입니다."
         />
         <div className="interval-grid">
@@ -66,7 +66,7 @@ export function WellnessScene() {
 
       <section id="quiet-circuits" className="interval-section section-pad">
         <SectionTitle
-          title="바닥 충격을 낮추고, 리듬은 이어갑니다."
+          title="저충격·저소음 서킷"
           description="아파트·공유 주거 환경을 고려한 무점프 전신 서킷입니다. 발소리·호흡·자세 중 하나라도 통제되지 않으면 보폭·반복·라운드를 먼저 줄이세요."
         />
         <div className="interval-grid">
@@ -100,7 +100,7 @@ export function WellnessScene() {
 
       <section id="start-safely" className="life-stage-section section-pad">
         <SectionTitle
-          title="시작 조건을 먼저 맞추고, 한 번에 하나만 조절합니다."
+          title="생애 단계별 시작 조건"
           description="이 안내는 개인 진단·치료·운동 처방이 아닌 일반 정보입니다. 임신·산후 상태, 질환, 수술·부상 이력 또는 새 증상은 의료진의 안내를 우선하세요."
         />
         <div className="start-checklist">
@@ -141,12 +141,8 @@ export function WellnessScene() {
 
       <section className="evidence-section">
         <div>
-          <BookOpen size={21} />
-          <h2>
-            근거를 남기고,
-            <br />
-            한계를 함께 말합니다.
-          </h2>
+          <BookOpen size={18} aria-hidden="true" />
+          <h2>출처와 한계</h2>
         </div>
         <div>
           <p>

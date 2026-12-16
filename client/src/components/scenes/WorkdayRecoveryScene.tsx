@@ -102,7 +102,7 @@ export function WorkdayRecoveryScene({
       <WellnessQuickNav onJump={onJumpToSection} />
       <section id="recovery" className="seated-recovery-section section-pad">
         <SectionTitle
-          title="오래 앉은 뒤, 다음 작업을 위한 짧은 전환."
+          title="앉은 자리 회복"
           description="장시간 같은 자세 뒤에 환경을 확인하고 가볍게 움직이는 일반 교육용 루틴입니다. 통증을 치료하려 하거나 무리한 스트레칭을 하는 대신, 작은 범위와 반응 확인을 우선합니다."
         />
         <section className="recovery-start" aria-label="빠른 회복 시작">
@@ -137,7 +137,7 @@ export function WorkdayRecoveryScene({
 
       <section className="routine-section section-pad">
         <SectionTitle
-          title="목표를 루틴으로, 루틴을 리듬으로."
+          title="목표별 주간 루틴"
           description="4주 템플릿은 일반적인 시작 구조입니다. 주차를 통과하기보다 통증·피로·수면 반응에 맞춰 머무르거나 가볍게 조절하세요."
         />
         <div className="routine-goals">

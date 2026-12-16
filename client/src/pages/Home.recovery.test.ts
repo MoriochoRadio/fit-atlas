@@ -186,7 +186,7 @@ describe("Home recovery alternative flow", () => {
   it("renders the action-first start panel and opens the independent current session scene", async () => {
     render(createElement(Home));
     expect(
-      screen.getByRole("heading", { name: /오늘은\s*무엇을 움직일까요\?/ })
+      screen.getByRole("heading", { name: "오늘의 운동", level: 1 })
     ).toBeTruthy();
     expect(
       screen.getByLabelText("오늘의 30분 전신 균형 세션 요약")
@@ -271,7 +271,7 @@ describe("Home recovery alternative flow", () => {
       ).toBe(true)
     );
     expect(
-      screen.getByRole("heading", { name: "움직임을 지식으로 익히세요." })
+      screen.getByRole("heading", { name: "운동 탐색", level: 2 })
     ).toBeTruthy();
 
     fireEvent.click(within(primaryNav).getByRole("link", { name: "바디 맵" }));
@@ -284,7 +284,8 @@ describe("Home recovery alternative flow", () => {
     );
     expect(
       screen.getByRole("heading", {
-        name: "부위를 누르면, 필요한 움직임이 보입니다.",
+        name: "바디 맵",
+        level: 2,
       })
     ).toBeTruthy();
 
@@ -299,7 +300,7 @@ describe("Home recovery alternative flow", () => {
       ).toBe(true)
     );
     expect(
-      screen.getByRole("heading", { name: "기록은 감이 아닌 방향을 만듭니다." })
+      screen.getByRole("heading", { name: "기록 분석", level: 2 })
     ).toBeTruthy();
 
     fireEvent.click(within(primaryNav).getByRole("link", { name: "웰니스" }));
@@ -312,7 +313,7 @@ describe("Home recovery alternative flow", () => {
     );
     expect(
       screen.getByRole("heading", {
-        name: "오래 앉은 뒤, 다음 작업을 위한 짧은 전환.",
+        name: "앉은 자리 회복",
       })
     ).toBeTruthy();
   });
@@ -329,7 +330,7 @@ describe("Home recovery alternative flow", () => {
       ).toBe(true)
     );
     expect(
-      screen.getByRole("heading", { name: "움직임을 지식으로 익히세요." })
+      screen.getByRole("heading", { name: "운동 탐색", level: 2 })
     ).toBeTruthy();
   });
 
@@ -529,7 +530,8 @@ describe("Home recovery alternative flow", () => {
     );
     expect(
       screen.getByRole("heading", {
-        name: "오늘의 조건으로, 한 세션을 설계하세요.",
+        name: "세션 설계",
+        level: 2,
       })
     ).toBeTruthy();
   });
@@ -1167,7 +1169,7 @@ describe("Home recovery alternative flow", () => {
     render(createElement(Home));
     expect(
       screen.getByRole("heading", {
-        name: "종목에 맞춰, 숨이 무너지기 전에 낮춥니다.",
+        name: "종목별 인터벌·호흡",
       })
     ).toBeTruthy();
     expect(screen.getAllByText("걷기·달리기 인터벌").length).toBeGreaterThan(0);
@@ -1187,7 +1189,7 @@ describe("Home recovery alternative flow", () => {
     render(createElement(Home));
     expect(
       screen.getByRole("heading", {
-        name: "바닥 충격을 낮추고, 리듬은 이어갑니다.",
+        name: "저충격·저소음 서킷",
       })
     ).toBeTruthy();
     expect(

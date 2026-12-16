@@ -57,7 +57,7 @@ export function AnatomyScene({
     >
       <section id="anatomy" className="anatomy-section section-pad">
         <SectionTitle
-          title="부위를 누르면, 필요한 움직임이 보입니다."
+          title="바디 맵"
           description="신체 지도의 부위를 선택해 연관 운동과 회복 관점을 확인하세요. 통증 정보는 교육 목적이며 진단이나 치료가 아닙니다."
         />
         <div className="anatomy-grid">
@@ -214,7 +214,7 @@ function RecoveryProtocolPanel({ region }: { region: BodyRegion }) {
       aria-label={`${region} 회복 방법 상세`}
     >
       <div className="toolkit-heading">
-        <h3>도구보다, 반응을 먼저 확인하세요.</h3>
+        <h3>회복 도구 가이드</h3>
         <p>
           아래 내용은 일반 교육용입니다. 통증을 치료하려 하기보다
           불편감·피로·기능 변화를 관찰하며 부하를 조절하세요.
