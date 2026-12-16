@@ -217,9 +217,9 @@ describe("Home recovery alternative flow", () => {
     expect(workspace).toBeTruthy();
     expect(screen.getByLabelText("오늘 운동 상태 요약")).toBeTruthy();
     expect(
-      within(workspace as HTMLElement).getByText("전신 균형 루트")
+      within(workspace as HTMLElement).getByText("전신 균형 세션")
     ).toBeTruthy();
-    // 테마·모션 속도는 장면 설정으로 옮겼다.
+    // 테마·모션 속도는 화면 설정으로 옮겼다.
     expect(
       document.querySelector(".hero-workspace .atlas-theme-control")
     ).toBeNull();
@@ -339,7 +339,7 @@ describe("Home recovery alternative flow", () => {
     const topbar = document.querySelector(".topbar");
     fireEvent.click(
       within(topbar as HTMLElement)
-        .getAllByRole("button", { name: "장면 설정" })
+        .getAllByRole("button", { name: "화면 설정" })
         .find(button => button.classList.contains("desktop-only"))!
     );
     const dialog = await waitFor(() =>
@@ -363,7 +363,7 @@ describe("Home recovery alternative flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "메뉴 열기" }));
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
     const mobileSettings = within(navigation)
-      .getAllByRole("button", { name: "장면 설정" })
+      .getAllByRole("button", { name: "화면 설정" })
       .find(button => button.classList.contains("mobile-only"));
     fireEvent.click(mobileSettings!);
     await waitFor(() =>
@@ -492,7 +492,7 @@ describe("Home recovery alternative flow", () => {
     expect(within(report).getByRole("button", { name: "근력" })).toBeTruthy();
     expect(
       within(report).getByText(
-        "가장 부담이 적은 한 세션을 선택해 이번 주의 첫 신호를 만드세요."
+        "가장 부담이 적은 세션 하나로 이번 주를 시작해 보세요."
       )
     ).toBeTruthy();
 
@@ -589,9 +589,9 @@ describe("Home recovery alternative flow", () => {
     );
   });
 
-  it("장면 설정에서 테마를 바꾸면 저장되고 다시 열어도 유지된다", async () => {
+  it("화면 설정에서 테마를 바꾸면 저장되고 다시 열어도 유지된다", async () => {
     render(createElement(Home));
-    fireEvent.click(screen.getAllByRole("button", { name: /장면 설정/ })[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: /화면 설정/ })[0]!);
     const themeGroup = await waitFor(() =>
       screen.getByRole("group", { name: "테마 선택" })
     );
@@ -607,7 +607,7 @@ describe("Home recovery alternative flow", () => {
     );
   });
 
-  it("세션 화면에서 블록을 편집하고, 장면 설정에서 속도를 바꾼다", async () => {
+  it("세션 화면에서 블록을 편집하고, 화면 설정에서 속도를 바꾼다", async () => {
     // 블록 편집 진입점을 홈 기구에서 세션 구성(TIME MIX)으로 옮겼다.
     render(createElement(Home));
     fireEvent.click(screen.getAllByRole("button", { name: /오늘 세션/ })[0]!);
@@ -637,7 +637,7 @@ describe("Home recovery alternative flow", () => {
     expect(screen.queryByRole("dialog", { name: /블록 편집/ })).toBeNull();
     expect(screen.getByText("리듬 준비 · 약 5분")).toBeTruthy();
 
-    fireEvent.click(screen.getAllByRole("button", { name: /장면 설정/ })[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: /화면 설정/ })[0]!);
     const speeds = await waitFor(() =>
       screen.getByRole("group", { name: "모션 속도 선택" })
     );
@@ -870,9 +870,9 @@ describe("Home recovery alternative flow", () => {
     ).toBeTruthy();
   });
 
-  it("장면 설정에서 중심축을 끄고, 라이브러리를 ROM 크기로 거른다", async () => {
+  it("화면 설정에서 중심축을 끄고, 라이브러리를 ROM 크기로 거른다", async () => {
     render(createElement(Home));
-    fireEvent.click(screen.getAllByRole("button", { name: /장면 설정/ })[0]!);
+    fireEvent.click(screen.getAllByRole("button", { name: /화면 설정/ })[0]!);
     const axis = await waitFor(() =>
       screen.getByRole("button", { name: "표시" })
     );
@@ -1411,9 +1411,7 @@ describe("Home recovery alternative flow", () => {
   it("keeps mobile quick navigation and direct session and ROM starts available", async () => {
     render(createElement(Home));
     const quickNav = screen.getByLabelText("모바일 빠른 이동");
-    expect(
-      within(quickNav).getByRole("link", { name: "오늘 세션" })
-    ).toBeTruthy();
+    expect(within(quickNav).getByRole("link", { name: "세션" })).toBeTruthy();
     expect(within(quickNav).getByRole("link", { name: "탐색" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /15분 집에서/ })).toBeTruthy();
     expect(screen.getByText(/준비 · 약/)).toBeTruthy();
@@ -1439,7 +1437,7 @@ describe("Home recovery alternative flow", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "운동 기록 열기" })).toBeTruthy();
 
-    fireEvent.click(within(quickNav).getByRole("link", { name: "오늘 세션" }));
+    fireEvent.click(within(quickNav).getByRole("link", { name: "세션" }));
     await waitFor(() =>
       expect(
         document
@@ -1615,7 +1613,7 @@ describe("Home recovery alternative flow", () => {
 
   it("moves keyboard context to the active scene after mobile quick navigation", async () => {
     render(createElement(Home));
-    fireEvent.click(screen.getByRole("link", { name: "오늘 세션" }));
+    fireEvent.click(screen.getByRole("link", { name: "세션" }));
     const sessionScene = document.getElementById("scene-session");
     await waitFor(() => {
       expect(

@@ -10,7 +10,6 @@ import {
 } from "@/lib/catalogLoader";
 import type { BodyRegion, Exercise } from "@/lib/catalogTypes";
 import {
-  Activity,
   ArrowRight,
   BarChart3,
   HeartPulse,
@@ -184,6 +183,31 @@ const categories = preferredCategoryOptions;
 // 요청만 12회 늘고, Suspense 경계 탓에 렌더 타이밍이 비결정적이 된다(회귀 테스트 2건이
 // 이 이유로 깨져 CI가 33회 연속 실패했다). 큰 것(카탈로그 페이지·html2canvas)만 지연 로드한다.
 const initialVisibleExerciseCount = 18;
+
+const sceneTitles: Record<CinematicScene, string> = {
+  home: "오늘",
+  session: "세션 설계",
+  explore: "운동 탐색",
+  anatomy: "바디 맵",
+  progress: "기록 분석",
+  wellness: "웰니스",
+};
+
+/** 파비콘과 같은 바벨 표식. */
+function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+        <path
+          d="M5 12h14M5 8v8M19 8v8"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
+}
 
 function playSceneTransitionSound() {
   if (typeof window === "undefined") return;
@@ -391,6 +415,14 @@ export default function Home() {
       document.getElementById("top")?.scrollIntoView({ behavior: "auto" });
     });
     return () => window.cancelAnimationFrame(frame);
+  }, [activeScene]);
+
+  // 탭 제목·방문 기록에서 지금 어느 화면인지 구분되게 한다.
+  useEffect(() => {
+    document.title =
+      activeScene === "home"
+        ? "Fit Atlas — 운동 기록과 990종 운동 사전"
+        : `${sceneTitles[activeScene]} · Fit Atlas`;
   }, [activeScene]);
 
   useEffect(() => {
@@ -809,15 +841,6 @@ export default function Home() {
     [logs]
   );
 
-  const weeklyCompletionPercent = weeklyPlanInsight.total
-    ? Math.round((weeklyPlanInsight.completed / weeklyPlanInsight.total) * 100)
-    : 0;
-  const atlasSignalSummary =
-    atlasPerformance === "surge"
-      ? { title: "고밀도 신호", detail: "완료·기록 흐름이 충분히 쌓였습니다." }
-      : atlasPerformance === "active"
-        ? { title: "활성 신호", detail: "이번 주 리듬을 이어가고 있습니다." }
-        : { title: "준비 신호", detail: "첫 완료 또는 기록부터 시작하세요." };
   const weeklyCompletionFlow = useMemo(
     () =>
       ["월", "화", "수", "목", "금", "토", "일"].map(weekday => {
@@ -836,7 +859,7 @@ export default function Home() {
     if (checkinRecommendation.mode === "stop_and_assess")
       return "통증 신호가 있으면 다음 운동보다 회복과 필요한 평가를 먼저 선택하세요.";
     if (weeklyPlanInsight.total === 0 || weeklyPlanInsight.completed === 0)
-      return "가장 부담이 적은 한 세션을 선택해 이번 주의 첫 신호를 만드세요.";
+      return "가장 부담이 적은 세션 하나로 이번 주를 시작해 보세요.";
     if (weeklyPlanInsight.completed === weeklyPlanInsight.total)
       return "이번 주 계획을 마쳤습니다. 다음 세션에서는 시간·반복·저항 중 하나만 작게 조절하세요.";
     if (weeklyPlanInsight.loggedThisWeek === 0)
@@ -846,9 +869,9 @@ export default function Home() {
   const activeAtlasBlock =
     activeAtlasNode === null ? null : (atlasBlocks[activeAtlasNode] ?? null);
   const atlasRoute = {
-    all_round: { label: "전신 균형 루트", description: "전신 연결과 리듬" },
-    strength: { label: "기초 근력 루트", description: "점진적 힘과 안정" },
-    endurance: { label: "심폐 리듬 루트", description: "호흡과 지속 리듬" },
+    all_round: { label: "전신 균형 세션", description: "전신 연결과 리듬" },
+    strength: { label: "기초 근력 세션", description: "점진적 힘과 안정" },
+    endurance: { label: "심폐 리듬 세션", description: "호흡과 지속 리듬" },
   }[sessionGoal];
   const navigateToScene = (scene: CinematicScene) => {
     const nextHash = scene === "home" ? "#top" : `#${scene}`;
@@ -1080,6 +1103,15 @@ export default function Home() {
     if (lastExercise)
       setForm(current => buildLogFormValues(logs, lastExercise, current.date));
     setLinkedPlanSessionId(null);
+    setLogErrors({});
+    setLogOpen(true);
+  };
+  /** 홈의 최근 기록에서 고른 종목을 지난 값 그대로, 오늘 날짜로 연다. */
+  const openLogFor = (exercise: string) => {
+    setForm(buildLogFormValues(logs, exercise, toLocalDateKey()));
+    setLinkedPlanSessionId(null);
+    setLogErrors({});
+    setLogExerciseQuery("");
     setLogOpen(true);
   };
 
@@ -1142,7 +1174,8 @@ export default function Home() {
   const selectLogExercise = (exercise: string) =>
     setForm(current => buildLogFormValues(logs, exercise, current.date));
 
-  const addLog = () => {
+  /** keepOpen 이면 저장한 뒤 창을 닫지 않고 다음 종목을 이어서 적게 한다. */
+  const addLog = (keepOpen = false) => {
     const today = toLocalDateKey();
     const distance = form.distance.trim() ? Number(form.distance) : undefined;
     const entry = {
@@ -1173,10 +1206,26 @@ export default function Home() {
         )
       );
       toast.success("운동 기록을 저장하고 해당 계획 세션을 완료 처리했습니다.");
+    } else if (keepOpen) {
+      toast.success(`${entry.exercise} 기록을 저장했습니다.`);
     } else {
       toast.success("이 브라우저에 운동 기록을 저장했습니다.");
     }
-    setLogOpen(false);
+    if (!keepOpen) {
+      setLogOpen(false);
+      return;
+    }
+    // 같은 날 아직 적지 않은 최근 종목이 있으면 그 종목의 지난 값으로 넘어간다.
+    const nextLogs = [entry, ...logs];
+    const next = recentLoggedExercises.find(
+      name =>
+        name !== entry.exercise &&
+        !nextLogs.some(log => log.exercise === name && log.date === entry.date)
+    );
+    setLinkedPlanSessionId(null);
+    setLogExerciseQuery("");
+    if (next) setForm(buildLogFormValues(nextLogs, next, entry.date));
+    document.querySelector(".log-modal")?.scrollTo?.({ top: 0 });
   };
 
   const startPlanSessionLog = (session: WeeklyPlan["sessions"][number]) => {
@@ -1691,9 +1740,7 @@ export default function Home() {
               navigateToScene("home");
             }}
           >
-            <span className="brand-mark">
-              <Activity size={17} />
-            </span>
+            <BrandMark />
             <span>Fit Atlas</span>
           </a>
           <nav
@@ -1774,7 +1821,7 @@ export default function Home() {
                 setSceneSettingsOpen(true);
               }}
             >
-              장면 설정
+              화면 설정
             </button>
             {/* 기록이 이 브라우저에만 있으므로 백업은 휴대폰에서도 닿아야 한다. */}
             <button
@@ -1824,7 +1871,7 @@ export default function Home() {
               className="ghost-button desktop-only"
               onClick={() => setSceneSettingsOpen(true)}
             >
-              장면 설정
+              화면 설정
             </button>
             <button
               className="ghost-button desktop-only"
@@ -1860,41 +1907,51 @@ export default function Home() {
         </header>
 
         <main id="top">
+          {/* 폰의 아래 탭. 홈과 기록 분석이 빠져 있어 로고·햄버거로만 갈 수 있었다.
+              자주 쓰는 다섯 곳을 두고, 바디 맵·웰니스는 위 메뉴에 남긴다. */}
           <nav className="mobile-quick-nav" aria-label="모바일 빠른 이동">
-            <a
-              href="#explore"
-              onClick={event => {
-                event.preventDefault();
-                navigateToScene("explore");
-              }}
-            >
-              <Search size={17} />
-              <span>탐색</span>
-            </a>
-            <a
-              href="#session"
-              onClick={event => {
-                event.preventDefault();
-                navigateToScene("session");
-              }}
-            >
-              <Timer size={17} />
-              <span>오늘 세션</span>
-            </a>
+            {(
+              [
+                ["home", "#top", "오늘", House],
+                ["session", "#session", "세션", Timer],
+              ] as const
+            ).map(([scene, href, label, Icon]) => (
+              <a
+                key={scene}
+                href={href}
+                aria-current={activeScene === scene ? "page" : undefined}
+                onClick={event => {
+                  event.preventDefault();
+                  navigateToScene(scene);
+                }}
+              >
+                <Icon size={20} aria-hidden="true" />
+                <span>{label}</span>
+              </a>
+            ))}
             <button onClick={openBlankLog}>
-              <Plus size={18} />
+              <Plus size={20} aria-hidden="true" />
               <span>기록</span>
             </button>
-            <a
-              href="#recovery"
-              onClick={event => {
-                event.preventDefault();
-                navigateToScene("wellness");
-              }}
-            >
-              <HeartPulse size={17} />
-              <span>회복</span>
-            </a>
+            {(
+              [
+                ["explore", "#explore", "탐색", Search],
+                ["progress", "#progress", "분석", BarChart3],
+              ] as const
+            ).map(([scene, href, label, Icon]) => (
+              <a
+                key={scene}
+                href={href}
+                aria-current={activeScene === scene ? "page" : undefined}
+                onClick={event => {
+                  event.preventDefault();
+                  navigateToScene(scene);
+                }}
+              >
+                <Icon size={20} aria-hidden="true" />
+                <span>{label}</span>
+              </a>
+            ))}
           </nav>
           <HeroScene
             onNavigate={navigateToScene}
@@ -1924,22 +1981,20 @@ export default function Home() {
               navigateToScene("session");
             }}
             onOpenLog={openBlankLog}
+            onRepeatLog={openLogFor}
             machineSessionIntensity={machineSessionIntensity}
             atlasRoute={atlasRoute}
-            atlasPerformance={atlasPerformance}
-            atlasSignalSummary={atlasSignalSummary}
             checkinRecommendation={checkinRecommendation}
             checkinRecorded={checkinRecorded}
             catalogStats={catalogStats}
-            logCount={logs.length}
             sessionGoal={sessionGoal}
             sessionEnvironment={sessionEnvironment}
             sessionDuration={sessionDuration}
+            sessionBlocks={atlasBlocks}
             hasTrainingHistory={hasTrainingHistory}
             recentLogs={recentLogs}
             weeklyPlan={weeklyPlan}
             weeklyPlanInsight={weeklyPlanInsight}
-            weeklyCompletionPercent={weeklyCompletionPercent}
             weeklyCompletionFlow={weeklyCompletionFlow}
             weeklyDirection={weeklyDirection}
             onChangeWeeklyGoal={nextGoal => {
@@ -2144,9 +2199,7 @@ export default function Home() {
 
         <footer className="site-footer">
           <div className="brand">
-            <span className="brand-mark">
-              <Activity size={17} />
-            </span>
+            <BrandMark />
             <span>Fit Atlas</span>
           </div>
           <p>움직임을 위한 지식, 일관성을 위한 기록.</p>
@@ -2191,11 +2244,14 @@ export default function Home() {
                 <X size={19} />
               </button>
             </div>
-            <p className="log-helper">
-              모든 수치를 완벽히 기억할 필요는 없습니다.{" "}
-              <strong>종목·시간·RPE</strong>부터 남기고, 세트·횟수·중량은
-              기억나는 만큼 입력하세요.
-            </p>
+            {/* 처음 적는 사람에게만 필요한 안내. 기록이 쌓인 뒤에는 숫자 칸이 먼저다. */}
+            {logs.length === 0 && (
+              <p className="log-helper">
+                모든 수치를 완벽히 기억할 필요는 없습니다.{" "}
+                <strong>종목·시간·RPE</strong>부터 남기고, 세트·횟수·중량은
+                기억나는 만큼 입력하세요.
+              </p>
+            )}
             {activeSafetyThresholds.length > 0 && (
               <div className="log-safety-notice" role="status">
                 <ShieldCheck size={16} />
@@ -2209,23 +2265,29 @@ export default function Home() {
             )}
             <div className="log-form">
               <section className="log-block log-exercise-block">
+                {recentLoggedExercises.length > 0 && (
+                  <div className="log-recent-exercises">
+                    <p className="small-label">최근 기록한 운동</p>
+                    <div role="group" aria-label="최근 기록한 운동 다시 고르기">
+                      {recentLoggedExercises.map(exercise => (
+                        <button
+                          key={exercise}
+                          type="button"
+                          className={
+                            form.exercise === exercise ? "is-selected" : ""
+                          }
+                          aria-pressed={form.exercise === exercise}
+                          onClick={() => selectLogExercise(exercise)}
+                        >
+                          {exercise}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="log-exercise-fields">
-                  <label className="log-search">
-                    운동 검색
-                    <span className="log-search-box">
-                      <Search size={16} aria-hidden="true" />
-                      <input
-                        value={logExerciseQuery}
-                        placeholder="예: 팔굽혀펴기, 허벅지, 스쿼트"
-                        aria-label="기록할 운동 검색"
-                        onChange={event =>
-                          setLogExerciseQuery(event.target.value)
-                        }
-                      />
-                    </span>
-                  </label>
                   <label>
-                    운동
+                    <span className="log-field-name">운동</span>
                     <select
                       value={form.exercise}
                       onChange={event => selectLogExercise(event.target.value)}
@@ -2249,37 +2311,50 @@ export default function Home() {
                         ))
                       )}
                     </select>
-                    <small className="log-exercise-count">
-                      {logExerciseQuery.trim()
-                        ? `${logExerciseOptions.matched.length}개 일치`
-                        : `${logExerciseOptions.matched.length}개 전체`}
-                    </small>
+                  </label>
+                  <label className="log-search">
+                    <span className="log-field-name">운동 검색</span>
+                    <span className="log-search-box">
+                      <Search size={16} aria-hidden="true" />
+                      <input
+                        value={logExerciseQuery}
+                        placeholder="이름·부위로 찾기 (예: 스쿼트, 허벅지)"
+                        aria-label="기록할 운동 검색"
+                        onChange={event =>
+                          setLogExerciseQuery(event.target.value)
+                        }
+                      />
+                    </span>
                   </label>
                 </div>
-                {recentLoggedExercises.length > 0 && (
-                  <div className="log-recent-exercises">
-                    <p className="small-label">최근 기록한 운동</p>
-                    <div role="group" aria-label="최근 기록한 운동 다시 고르기">
-                      {recentLoggedExercises.map(exercise => (
+                {/* 검색하면 위 목록을 다시 열 필요 없이 결과를 바로 누른다. */}
+                {logExerciseQuery.trim() && (
+                  <div className="log-search-results">
+                    <p className="log-exercise-count" aria-live="polite">
+                      {logExerciseOptions.matched.length
+                        ? `${logExerciseOptions.matched.length}개 일치`
+                        : "일치하는 운동이 없습니다. 다른 말로 찾아보세요."}
+                    </p>
+                    <div role="group" aria-label="검색 결과에서 고르기">
+                      {logExerciseOptions.matched.slice(0, 6).map(exercise => (
                         <button
-                          key={exercise}
+                          key={exercise.id}
                           type="button"
-                          className={
-                            form.exercise === exercise ? "is-selected" : ""
-                          }
-                          aria-pressed={form.exercise === exercise}
-                          onClick={() => selectLogExercise(exercise)}
+                          onClick={() => {
+                            selectLogExercise(exercise.name);
+                            setLogExerciseQuery("");
+                          }}
                         >
-                          {exercise}
+                          {exercise.name}
                         </button>
                       ))}
                     </div>
-                    {logChangeFromLast && (
-                      <p className="log-change-hint" aria-live="polite">
-                        {logChangeFromLast}
-                      </p>
-                    )}
                   </div>
+                )}
+                {logChangeFromLast && (
+                  <p className="log-change-hint" aria-live="polite">
+                    {logChangeFromLast}
+                  </p>
                 )}
               </section>
 
@@ -2437,7 +2512,7 @@ export default function Home() {
                     <span className="log-distance-box">
                       <input
                         inputMode="decimal"
-                        placeholder="러닝·사이클·로잉·수영"
+                        placeholder="유산소일 때만"
                         value={form.distance}
                         onChange={event =>
                           setForm({ ...form, distance: event.target.value })
@@ -2457,9 +2532,13 @@ export default function Home() {
                         <option value="m">m</option>
                       </select>
                     </span>
-                    {logErrors.distance && (
+                    {logErrors.distance ? (
                       <small className="log-field-error" role="alert">
                         {logErrors.distance}
+                      </small>
+                    ) : (
+                      <small className="log-field-hint">
+                        러닝·사이클은 km, 로잉·수영은 m
                       </small>
                     )}
                   </label>
@@ -2505,13 +2584,19 @@ export default function Home() {
                   )}
                 </label>
               </section>
-              <p className="form-safety">
-                <ShieldCheck size={15} /> 거리 단위는 러닝·사이클에는 km,
-                로잉·수영에는 m를 사용하세요. 수치가 불확실하면 낮게 추정하거나
-                다음 기록부터 보완해도 됩니다.
-              </p>
               <div className="log-submit-bar">
-                <button className="dark-button form-submit" onClick={addLog}>
+                {/* 한 날에 여러 종목을 적을 때 창을 닫았다 다시 열지 않게 한다. */}
+                <button
+                  type="button"
+                  className="outline-button log-submit-more"
+                  onClick={() => addLog(true)}
+                >
+                  저장하고 하나 더
+                </button>
+                <button
+                  className="dark-button form-submit"
+                  onClick={() => addLog()}
+                >
                   이 기록 저장하기
                 </button>
               </div>
@@ -3064,8 +3149,24 @@ function LogSetPreview({
             <tr key={index}>
               <td>{index + 1}</td>
               <td>{previous && index < previous.sets ? previousText : "—"}</td>
-              <td>{hasLoad ? weight : "—"}</td>
-              <td>{repCount}</td>
+              <td
+                className={
+                  previous && hasLoad && weight !== previous.load
+                    ? "is-changed"
+                    : undefined
+                }
+              >
+                {hasLoad ? weight : "—"}
+              </td>
+              <td
+                className={
+                  previous && repCount !== previous.reps
+                    ? "is-changed"
+                    : undefined
+                }
+              >
+                {repCount}
+              </td>
             </tr>
           ))}
         </tbody>

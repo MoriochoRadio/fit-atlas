@@ -91,6 +91,13 @@ export function describeChangeFromLast(
   compare("중량", last.load, values.load);
   compare("시간", last.minutes, values.minutes);
   compare("RPE", last.intensity, values.intensity);
-  if (changes.length === 0) return `${last.date} 기록과 같은 구성입니다.`;
-  return `${last.date} 대비 ${changes.join(" · ")}`;
+  if (changes.length === 0)
+    return `${koreanDate(last.date)} 기록과 같은 구성입니다.`;
+  return `${koreanDate(last.date)} 대비 ${changes.join(" · ")}`;
+}
+
+/** "2026-08-24" → "8월 24일" */
+function koreanDate(date: string) {
+  const [, month, day] = date.split("-");
+  return `${Number(month)}월 ${Number(day)}일`;
 }

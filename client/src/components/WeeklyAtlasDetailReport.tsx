@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { ArrowRight, Flag } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { WeeklyPlan } from "@/lib/weeklyPlan";
 import {
@@ -40,9 +40,9 @@ export function WeeklyAtlasDetailReport({
     );
   const recoverySignal =
     recentReflections.length === 0
-      ? "회복 기록을 남기면 최근 4회 신호가 연결됩니다."
+      ? "회복 루틴을 마치고 체감을 남기면 최근 4회 흐름이 여기에 이어집니다."
       : recentReflections[0] === "pause"
-        ? "최근 쉬어가기 신호 · 다음 세션은 가볍게 시작"
+        ? "최근에 쉬어가기를 골랐습니다 · 다음 세션은 가볍게 시작"
         : recentReflections
               .slice(0, 2)
               .every(reflection => reflection === "lighter")
@@ -127,7 +127,7 @@ export function WeeklyAtlasDetailReport({
         </div>
         <div className="weekly-next-action">
           <p className="weekly-direction">
-            <Sparkles size={16} />
+            <Flag size={16} />
             <span>{direction}</span>
           </p>
           <p
@@ -171,7 +171,7 @@ export function WeeklyAtlasDetailReport({
             )와 오늘 입력한 컨디션이 함께 적용됩니다.
           </p>
           <button type="button" onClick={onOpenSession}>
-            다음 세션 설계
+            다음 세션 설계 <ArrowRight size={15} aria-hidden="true" />
           </button>
         </div>
       </div>

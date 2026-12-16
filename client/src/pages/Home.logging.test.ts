@@ -112,7 +112,7 @@ describe("Home training log entry", () => {
     openTrainingLog();
 
     expect(document.querySelector(".log-change-hint")?.textContent).toContain(
-      "2026-08-24 기록과 같은 구성입니다."
+      "8월 24일 기록과 같은 구성입니다."
     );
 
     const form = document.querySelector(".log-form") as HTMLElement;

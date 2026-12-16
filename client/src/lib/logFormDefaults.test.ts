@@ -101,14 +101,14 @@ describe("logFormDefaults", () => {
   it("names what changed against the last entry", () => {
     const values = buildLogFormValues(logs, "바벨 백 스쿼트", "2026-08-26");
     expect(describeChangeFromLast(logs, { ...values, load: "65" })).toBe(
-      "2026-08-20 대비 중량 60 → 65"
+      "8월 20일 대비 중량 60 → 65"
     );
   });
 
   it("says so when nothing changed", () => {
     const values = buildLogFormValues(logs, "바벨 백 스쿼트", "2026-08-26");
     expect(describeChangeFromLast(logs, values)).toBe(
-      "2026-08-20 기록과 같은 구성입니다."
+      "8월 20일 기록과 같은 구성입니다."
     );
   });
 
