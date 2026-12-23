@@ -117,6 +117,70 @@ describe("getExerciseProgression", () => {
   });
 });
 
+describe("최고 기록", () => {
+  const bestOf = (logs: TrainingLog[]) =>
+    getExerciseProgression(logs, logs[0].exercise, 1);
+
+  it("맨몸 종목은 0kg 이 아니라 한 번에 가장 많이 한 반복 수로 남긴다", () => {
+    const progression = bestOf([
+      log({
+        date: "2026-08-06",
+        exercise: "푸시업",
+        load: 0,
+        sets: 4,
+        reps: 15,
+      }),
+      log({
+        date: "2026-08-13",
+        exercise: "푸시업",
+        load: 0,
+        sets: 3,
+        reps: 12,
+      }),
+    ]);
+    expect(progression?.best).toEqual({ value: 60, date: "2026-08-06" });
+    expect(progression?.unit).toBe("회");
+  });
+
+  it("한 번이라도 중량을 쓴 종목은 중량으로 견준다", () => {
+    const progression = bestOf([
+      log({ date: "2026-08-06", exercise: "스쿼트", load: 0 }),
+      log({ date: "2026-08-13", exercise: "스쿼트", load: 80 }),
+      log({ date: "2026-08-20", exercise: "스쿼트", load: 60 }),
+    ]);
+    expect(progression?.measure).toBe("load");
+    expect(progression?.best).toEqual({ value: 80, date: "2026-08-13" });
+  });
+
+  it("러닝은 거리로, 거리가 없는 유산소는 시간으로 읽는다", () => {
+    const run = { load: 0, sets: 1, reps: 1 };
+    const distance = bestOf([
+      log({ date: "2026-08-06", exercise: "러닝", ...run, distanceKm: 5 }),
+      log({
+        date: "2026-08-13",
+        exercise: "러닝",
+        ...run,
+        distance: 5400,
+        distanceUnit: "m",
+      }),
+    ]);
+    expect(distance).toMatchObject({
+      measure: "distance",
+      unit: "km",
+      best: { value: 5.4, date: "2026-08-13" },
+      change: 0.4,
+    });
+    const minutes = bestOf([
+      log({ date: "2026-08-06", exercise: "자전거", ...run, minutes: 30 }),
+    ]);
+    expect(minutes).toMatchObject({
+      measure: "minutes",
+      unit: "분",
+      best: { value: 30 },
+    });
+  });
+});
+
 describe("getTrackedProgressions", () => {
   const logs = [
     log({ date: "2026-08-06", exercise: "스쿼트", load: 40 }),

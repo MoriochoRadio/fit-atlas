@@ -3,7 +3,6 @@ import {
   getCalendarDays,
   getDistanceKm,
   getFourWeekTrends,
-  getPersonalRecords,
   getTotalReps,
   getWorkMeasure,
   getTotalMinutes,
@@ -49,11 +48,6 @@ describe("training metrics", () => {
   it("calculates volume, time, and personal records locally", () => {
     expect(getTotalVolume(logs)).toBe(1710);
     expect(getTotalMinutes(logs)).toBe(85);
-    // 맨몸 종목은 "0 kg" 대신 한 세션 최다 반복으로 남는다
-    expect(getPersonalRecords(logs)).toEqual({
-      "바벨 백 스쿼트": { measure: "load", value: 50 },
-      푸시업: { measure: "reps", value: 30 },
-    });
   });
 
   it("maps activity to the correct local week days", () => {
@@ -153,17 +147,6 @@ describe("bodyweight-only training", () => {
   it("keeps the conventional 볼륨 wording until something is actually logged", () => {
     expect(getWorkMeasure([])).toBe("load");
     expect(getTotalReps([])).toBe(0);
-  });
-
-  it("records a bodyweight best as its biggest session, not 0 kg", () => {
-    const records = getPersonalRecords(bodyweight);
-    expect(records["푸시업"]).toEqual({ measure: "reps", value: 60 });
-  });
-
-  it("keeps using weight for an exercise that was ever loaded", () => {
-    const records = getPersonalRecords(withLoad);
-    expect(records["바벨 백 스쿼트"]).toEqual({ measure: "load", value: 80 });
-    expect(records["푸시업"].measure).toBe("reps");
   });
 
   it("counts repetitions per day for the weekly chart", () => {

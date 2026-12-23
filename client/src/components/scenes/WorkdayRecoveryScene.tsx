@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { Activity, ShieldCheck, Timer } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { SeatedRecoveryPanel } from "@/components/GuidancePanels";
 import { SectionTitle } from "@/components/SectionPrimitives";
 import type { CheckinRecommendation } from "@/lib/dailyCheckin";
@@ -9,55 +8,35 @@ import type {
   SeatedRecoveryDuration,
 } from "@/lib/seatedRecovery";
 
-const wellnessJumpItems = [
-  { id: "recovery", label: "회복 시작" },
+export const wellnessTabs = [
+  { id: "recovery", label: "앉은 자리" },
   { id: "wellness", label: "생활 습관" },
   { id: "cardio-intervals", label: "유산소" },
   { id: "quiet-circuits", label: "무점프" },
-  { id: "start-safely", label: "안전" },
+  { id: "weekly-routine", label: "4주 루틴" },
+  { id: "start-safely", label: "시작 전 확인" },
 ] as const;
 
-function WellnessQuickNav({ onJump }: { onJump: (id: string) => void }) {
-  const [activeSection, setActiveSection] =
-    useState<(typeof wellnessJumpItems)[number]["id"]>("recovery");
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.IntersectionObserver) return;
-    const observer = new IntersectionObserver(
-      entries => {
-        const visible = entries
-          .filter(entry => entry.isIntersecting)
-          .sort(
-            (left, right) => right.intersectionRatio - left.intersectionRatio
-          )[0];
-        if (
-          visible &&
-          wellnessJumpItems.some(item => item.id === visible.target.id)
-        )
-          setActiveSection(
-            visible.target.id as (typeof wellnessJumpItems)[number]["id"]
-          );
-      },
-      { rootMargin: "-20% 0px -62% 0px", threshold: [0.15, 0.4, 0.7] }
-    );
-    wellnessJumpItems.forEach(item => {
-      const target = document.getElementById(item.id);
-      if (target) observer.observe(target);
-    });
-    return () => observer.disconnect();
-  }, []);
+export type WellnessTab = (typeof wellnessTabs)[number]["id"];
+
+/** 예전에는 여섯 묶음이 세로로 이어져 휴대폰에서 스무 화면이 넘었다. 하나씩 보여 준다. */
+function WellnessTabs({
+  tab,
+  onChange,
+}: {
+  tab: WellnessTab;
+  onChange: (tab: WellnessTab) => void;
+}) {
   return (
-    <nav className="wellness-toc" aria-label="웰니스 화면 빠른 이동">
-      <span>빠른 이동</span>
-      {wellnessJumpItems.map(item => (
+    <nav className="wellness-toc" aria-label="회복 화면 항목">
+      {wellnessTabs.map(item => (
         <button
           type="button"
           key={item.id}
-          className={activeSection === item.id ? "is-active" : ""}
-          aria-current={activeSection === item.id ? "location" : undefined}
-          onClick={() => {
-            setActiveSection(item.id);
-            onJump(item.id);
-          }}
+          className={tab === item.id ? "is-active" : ""}
+          aria-current={tab === item.id ? "true" : undefined}
+          aria-controls={item.id}
+          onClick={() => onChange(item.id)}
         >
           {item.label}
         </button>
@@ -67,7 +46,8 @@ function WellnessQuickNav({ onJump }: { onJump: (id: string) => void }) {
 }
 
 type WorkdayRecoverySceneProps = {
-  onJumpToSection: (id: string) => void;
+  tab: WellnessTab;
+  onChangeTab: (tab: WellnessTab) => void;
   seatedRecoveryDuration: SeatedRecoveryDuration;
   onChangeDuration: (duration: SeatedRecoveryDuration) => void;
   checkinRecommendation: CheckinRecommendation;
@@ -81,7 +61,8 @@ type WorkdayRecoverySceneProps = {
 };
 
 export function WorkdayRecoveryScene({
-  onJumpToSection,
+  tab,
+  onChangeTab,
   seatedRecoveryDuration,
   onChangeDuration,
   checkinRecommendation,
@@ -99,31 +80,20 @@ export function WorkdayRecoveryScene({
       className="scene-view scene-view-wellness"
       tabIndex={-1}
     >
-      <WellnessQuickNav onJump={onJumpToSection} />
-      <section id="recovery" className="seated-recovery-section section-pad">
+      <WellnessTabs tab={tab} onChange={onChangeTab} />
+      <section
+        id="recovery"
+        className={`wellness-panel seated-recovery-section section-pad${tab === "recovery" ? " is-shown" : ""}`}
+      >
         <SectionTitle
           title="앉은 자리 회복"
-          description="장시간 같은 자세 뒤에 환경을 확인하고 가볍게 움직이는 일반 교육용 루틴입니다. 통증을 치료하려 하거나 무리한 스트레칭을 하는 대신, 작은 범위와 반응 확인을 우선합니다."
+          description="오래 앉아 있었을 때 의자에서 하는 짧은 움직임입니다. 통증 치료가 아니며, 작은 범위로 반응을 보며 하세요."
         />
         <section className="recovery-start" aria-label="빠른 회복 시작">
-          <div>
-            <h3>지금은 무엇이 필요한가요?</h3>
-            <p>
-              불편감이 없다면 5분 움직임으로 재시작하고, 특정 부위가 신경 쓰이면
-              부위별 안내로 이동하세요.
-            </p>
-          </div>
-          <div className="recovery-start-actions">
-            <button
-              className="recovery-primary"
-              onClick={() => onChangeDuration(5)}
-            >
-              <Timer size={17} /> 5분 가볍게 시작
-            </button>
-            <button className="recovery-secondary" onClick={onGoToAnatomy}>
-              <Activity size={17} /> 부위별로 확인
-            </button>
-          </div>
+          <p>특정 부위가 신경 쓰이면 그 부위 안내부터 보세요.</p>
+          <button className="outline-button" onClick={onGoToAnatomy}>
+            부위별로 확인 <ArrowRight size={16} aria-hidden="true" />
+          </button>
         </section>
         <SeatedRecoveryPanel
           duration={seatedRecoveryDuration}
@@ -135,10 +105,13 @@ export function WorkdayRecoveryScene({
         />
       </section>
 
-      <section className="routine-section section-pad">
+      <section
+        id="weekly-routine"
+        className={`wellness-panel routine-section section-pad${tab === "weekly-routine" ? " is-shown" : ""}`}
+      >
         <SectionTitle
-          title="목표별 주간 루틴"
-          description="4주 템플릿은 일반적인 시작 구조입니다. 주차를 통과하기보다 통증·피로·수면 반응에 맞춰 머무르거나 가볍게 조절하세요."
+          title="목표별 4주 루틴"
+          description="처음 시작할 때 쓰는 일반적인 틀입니다. 힘들면 같은 주를 한 번 더 하세요."
         />
         <div className="routine-goals">
           {(
@@ -152,6 +125,7 @@ export function WorkdayRecoveryScene({
             <button
               key={item}
               className={routineGoal === item ? "is-selected" : ""}
+              aria-pressed={routineGoal === item}
               onClick={() => onChangeRoutineGoal(item)}
             >
               {
@@ -177,7 +151,7 @@ export function WorkdayRecoveryScene({
           <div className="routine-weeks">
             {routine.weeks.map(week => (
               <article key={week.week}>
-                <span>W{week.week}</span>
+                <span>{week.week}주</span>
                 <div>
                   <p className="small-label">
                     {week.theme} · {week.sessions}

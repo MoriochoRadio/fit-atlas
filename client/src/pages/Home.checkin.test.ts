@@ -52,7 +52,7 @@ describe("Home daily check-in", () => {
     expect(within(dashboard).getByText("0/7")).toBeTruthy();
     expect(
       [...dashboard.querySelectorAll(".rom-status-week article")].every(day =>
-        day.textContent?.includes("입력")
+        day.textContent?.includes("–")
       )
     ).toBe(true);
   });
@@ -274,8 +274,8 @@ describe("Home check-in date in the user's time zone", () => {
     );
     render(createElement(Home));
 
-    expect(document.querySelector(".today-command-title h2")?.textContent).toBe(
-      "오늘 컨디션을 아직 모릅니다"
+    expect(document.querySelector(".checkin-card summary b")?.textContent).toBe(
+      "아직 입력 안 함"
     );
   });
 });

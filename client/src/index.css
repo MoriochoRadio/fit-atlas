@@ -6,8 +6,8 @@
  * 강조색(기본 초록)은 완료한 세트·쌓인 기록·그래프의 현재 값·선택 표시처럼
  * 사용자가 실제로 움직인 결과에만 칠한다. 빨강은 안전 신호에만.
  * 글꼴은 Pretendard 하나, 숫자는 같은 글꼴의 고정폭 숫자(tabular-nums).
- * 파일 구성: index.css = 토큰·기본·셸·공용 부품·대화상자, scenes.css = 장면별 배치,
- * poses.css = 동작 그림(막대 인형) 기하.
+ * 파일 구성: index.css = 토큰·기본·셸·공용 부품, screens.css = 오늘·기록 시트·루틴·찾기·
+ * 부위 지도·내 기록 화면, scenes.css = 자세 안내·회복 자료·그래프, poses.css = 막대 인형 기하.
  */
 
 @theme {
@@ -39,18 +39,8 @@
   --accent-tint: #e8f6ee;
   --accent-soft: #bfe5cd;
 
-  /* 1차 이름을 그대로 쓰는 장면 규칙을 위한 별칭 */
-  --blue: var(--ink);
-  --blue-ink: #2b3038;
-  --blue-tint: var(--fill);
-  --blue-line: var(--line-2);
-  --field: var(--fill-2);
-  --field-ink: var(--ink-2);
-  --field-tint: var(--fill);
-  --chalk-line: transparent;
-  --chalk: var(--bg);
-  --bib: var(--accent);
-  --bib-ink: #ffffff;
+  /* 먹색 버튼 위에 올렸을 때 */
+  --ink-hover: #2b3038;
 
   /* 의미 색 */
   --red: #b42318;
@@ -70,8 +60,10 @@
   --font:
     "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --font-display: var(--font);
-  --mono: var(--font);
+  /* 고정폭은 막대 인형 동작 도식에만 쓴다(줄이 맞아야 그림이 된다) */
+  --mono:
+    ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", Consolas,
+    "D2Coding", "Nanum Gothic Coding", Menlo, monospace;
   --gutter: clamp(16px, 3.2vw, 40px);
   --content: 1120px;
   --topbar-h: 60px;
@@ -348,15 +340,9 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 
 /* ---------- 버튼 ---------- */
 .dark-button,
-.light-button,
 .outline-button,
 .ghost-button,
 .login-button,
-.hero-session-start,
-.session-save-button,
-.session-log-button,
-.weekly-add-button,
-.empty-state-action,
 .recovery-primary,
 .recovery-secondary,
 .form-submit,
@@ -379,49 +365,32 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
     transform 0.1s ease;
 }
 .dark-button:active,
-.light-button:active,
-.hero-session-start:active,
-.form-submit:active,
-.session-save-button:active {
+.form-submit:active {
   transform: scale(0.98);
 }
 .dark-button,
-.light-button,
-.hero-session-start,
-.session-save-button,
-.weekly-add-button,
-.empty-state-action,
 .recovery-primary,
 .form-submit {
   background: var(--ink);
   color: #ffffff;
 }
 .dark-button:hover,
-.light-button:hover,
-.hero-session-start:hover,
-.session-save-button:hover,
-.weekly-add-button:hover,
-.empty-state-action:hover,
 .recovery-primary:hover,
 .form-submit:hover {
-  background: var(--blue-ink);
+  background: var(--ink-hover);
 }
 .outline-button,
-.session-log-button,
 .recovery-secondary,
 .catalog-load-more {
   background: var(--fill);
   color: var(--ink);
 }
 .outline-button:hover,
-.session-log-button:hover,
 .recovery-secondary:hover,
 .catalog-load-more:hover {
   background: var(--fill-2);
 }
 .text-button,
-.profile-link,
-.weekly-log-button,
 .detail-alt {
   display: inline-flex;
   align-items: center;
@@ -440,8 +409,6 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   transition: text-decoration-color 0.15s ease;
 }
 .text-button:hover,
-.profile-link:hover,
-.weekly-log-button:hover,
 .detail-alt:hover {
   text-decoration-color: currentColor;
 }
@@ -462,28 +429,13 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 }
 
 /* 고르는 단추 묶음: 회색 칸, 고르면 먹색으로 채운다 */
-.goal-pills button,
-.session-choice-group button,
-.weekly-goals button,
-.weekly-goal-editor button,
-.quick-category-options button,
-.rom-filter button,
-.region-selector button,
 .pathway-tabs button,
 .routine-goals button,
 .seated-recovery-duration button,
 .recovery-reflection-options [role="group"] button,
 .recovery-history-filters button,
-.session-equipment-picker button,
-.anatomy-view-control button,
 .scene-settings-row button,
-.log-recent-exercises [role="group"] button,
-.log-search-results [role="group"] button,
-.session-preference-button,
-.session-guidance-toggle,
-.preference-filter-button,
-.filter-reset,
-.wellness-toc button {
+.session-guidance-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -501,35 +453,17 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
     background-color 0.15s ease,
     color 0.15s ease;
 }
-.goal-pills button:hover,
-.session-choice-group button:hover,
-.weekly-goals button:hover,
-.weekly-goal-editor button:hover,
-.quick-category-options button:hover,
-.rom-filter button:hover,
-.region-selector button:hover,
 .pathway-tabs button:hover,
 .routine-goals button:hover,
 .seated-recovery-duration button:hover,
 .recovery-reflection-options [role="group"] button:hover,
 .recovery-history-filters button:hover,
-.session-equipment-picker button:hover,
-.anatomy-view-control button:hover,
 .scene-settings-row button:hover,
-.log-recent-exercises [role="group"] button:hover,
-.log-search-results [role="group"] button:hover,
-.session-preference-button:hover,
-.session-guidance-toggle:hover,
-.preference-filter-button:hover,
-.filter-reset:hover,
-.wellness-toc button:hover {
+.session-guidance-toggle:hover {
   background: var(--fill-2);
   color: var(--ink);
 }
-.is-selected,
-.filter-active,
-.region-selector button.is-active,
-.wellness-toc button.is-active {
+.is-selected {
   background: var(--ink) !important;
   color: #ffffff !important;
   font-weight: 600 !important;
@@ -736,7 +670,6 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   display: none;
   outline: none;
 }
-.site-shell.scene-home .scene-view-home,
 .site-shell.scene-session .scene-view-session,
 .site-shell.scene-explore .scene-view-explore,
 .site-shell.scene-anatomy .scene-view-anatomy,
@@ -745,7 +678,6 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   display: block;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .site-shell.scene-home .scene-view-home,
   .site-shell.scene-session .scene-view-session,
   .site-shell.scene-explore .scene-view-explore,
   .site-shell.scene-anatomy .scene-view-anatomy,
@@ -796,28 +728,9 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 
 /* 공용 판: 흰 바탕 둥근 판, 테두리 없이 회색 바탕 위에 놓인다 */
 .module,
-.checkin-card,
-.session-launcher,
-.session-builder,
-.program-grid,
-.weekly-plan-grid,
-.search-panel,
-.explore-more,
-.saved-exercise-panel,
-.body-map-card,
-.anatomy-info,
-.recovery-card,
 .recovery-toolkit,
 .recovery-pathway,
 .rom-status-dashboard,
-.exercise-progression-card,
-.four-week-card,
-.chart-card,
-.pr-card,
-.calendar-card,
-.today-command,
-.weekly-atlas-report,
-.weekly-atlas-detail-report,
 .seated-recovery,
 .routine-card,
 .start-checklist,
@@ -832,19 +745,14 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 }
 
 /* 안전 신호 — 빨강은 여기에만 쓴다 */
-.safety-callout,
-.session-safety,
-.recovery-caution,
 .toolkit-red-flags,
 .pathway-stop,
 .seated-stop,
-.text-guide-stop,
 .exercise-warning,
 .interval-safety,
 .life-stage-stop,
-.routine-safety,
 .wellness-caution,
-.log-safety-notice,
+.routine-safety,
 .form-safety {
   display: flex;
   align-items: flex-start;
@@ -856,23 +764,20 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   font-size: 14px;
   line-height: 1.55;
 }
-.safety-callout svg,
-.session-safety svg,
-.recovery-caution svg,
 .toolkit-red-flags svg,
 .pathway-stop svg,
 .seated-stop svg,
 .interval-safety svg,
-.life-stage-stop svg,
-.routine-safety svg,
-.log-safety-notice svg {
+.life-stage-stop svg {
   margin-top: 3px;
   color: var(--red);
 }
+.routine-safety,
 .form-safety {
   background: var(--fill);
   color: var(--ink-2);
 }
+.routine-safety svg,
 .form-safety svg {
   margin-top: 3px;
   color: var(--ink-3);
@@ -988,17 +893,6 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
     transform: translateY(12px);
   }
 }
-.log-modal {
-  width: min(560px, 100%);
-  max-height: calc(100svh - 48px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 24px;
-  border-radius: var(--radius-xl);
-  background: var(--paper);
-  box-shadow: var(--shadow-lift);
-  outline: none;
-}
 .modal-head {
   display: flex;
   align-items: center;
@@ -1009,27 +903,17 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 .modal-head h2 {
   font-size: 20px;
 }
-.modal-description,
-.log-helper {
+.modal-description {
   margin-bottom: 20px;
   color: var(--ink-3);
   font-size: 14px;
-}
-.log-modal > .modal-head + .log-form {
-  margin-top: 16px;
-}
-.log-form {
-  display: grid;
-  gap: 16px;
 }
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
-.log-form label,
 .dashboard-export-note label,
-.explore-preset-save label,
 .recovery-note label,
 .recovery-history-search label {
   display: grid;
@@ -1038,343 +922,20 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   font-size: 13px;
   font-weight: 500;
 }
-.log-form label > span {
-  color: var(--ink);
-  font-weight: 600;
-}
-.log-form label > .log-field-name {
-  color: var(--ink-3);
-  font-weight: 500;
-}
-.log-field-error {
-  color: var(--red);
-  font-size: 13px;
-  font-weight: 500;
-}
-.log-exercise-count,
-.log-field-hint {
-  color: var(--ink-3);
-  font-size: 13px;
-  font-weight: 400;
-}
-.log-change-hint {
-  color: var(--ink-3);
-  font-size: 13px;
-}
-.log-safety-notice {
-  margin-bottom: 16px;
-}
-.log-safety-notice div {
-  display: grid;
-  gap: 2px;
-}
 .form-submit {
   width: 100%;
   min-height: 52px;
   border-radius: 12px;
   font-size: 16px;
 }
-/* 기록 시트: 종목 → 세트(− / + 단추와 세트 표) → 시간·거리·강도 → 저장 */
-.log-block {
-  display: grid;
-  gap: 12px;
-}
-.log-block + .log-block {
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.log-exercise-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-}
-.log-search-box {
-  position: relative;
-  display: block;
-}
-.log-search-box svg {
-  position: absolute;
-  top: 50%;
-  left: 12px;
-  transform: translateY(-50%);
-  color: var(--ink-4);
-  pointer-events: none;
-}
-.log-form .log-search-box input {
-  padding-left: 36px;
-}
-.log-recent-exercises .small-label {
-  margin-bottom: 8px;
-}
-.log-recent-exercises [role="group"],
-.log-search-results [role="group"] {
-  display: flex;
-  gap: 6px;
-  margin: 0 -24px;
-  padding: 0 24px 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.log-recent-exercises [role="group"]::-webkit-scrollbar,
-.log-search-results [role="group"]::-webkit-scrollbar {
-  display: none;
-}
-.log-recent-exercises [role="group"] button,
-.log-search-results [role="group"] button {
-  flex: none;
-}
-.log-search-results {
-  display: grid;
-  gap: 8px;
-}
-.log-search-results [role="group"] button {
-  box-shadow: inset 0 0 0 1px var(--line-2);
-  background: var(--paper);
-}
-.log-stepper-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.log-stepper {
-  position: relative;
-  min-width: 0;
-}
-.log-stepper label {
-  line-height: 20px;
-}
-.log-form .log-stepper input {
-  min-height: 56px;
-  padding: 0 40px;
-  border-color: transparent;
-  background: var(--fill);
-  font-size: 20px;
-  font-weight: 650;
-  text-align: center;
-}
-.log-form .log-stepper input:focus-visible {
-  border-color: var(--ink);
-  background: var(--paper);
-}
-.log-form .log-stepper input[aria-invalid="true"] {
-  border-color: var(--red);
-  background: var(--red-tint);
-}
-.log-step {
-  position: absolute;
-  top: 32px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1);
-  transition:
-    background-color 0.15s ease,
-    transform 0.1s ease;
-}
-.log-step:hover {
-  background: var(--fill-2);
-}
-.log-step:active {
-  transform: scale(0.94);
-}
-.log-step-down {
-  left: 6px;
-}
-.log-step-up {
-  right: 6px;
-}
-.log-set-preview {
-  display: grid;
-  gap: 8px;
-}
-.log-set-preview table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.log-set-preview th {
-  padding: 0 8px 6px;
-  color: var(--ink-3);
-  font-size: 12px;
-  font-weight: 500;
-  text-align: center;
-}
-.log-set-preview td {
-  height: 32px;
-  padding: 0 8px;
-  font-weight: 600;
-  text-align: center;
-}
-.log-set-preview tbody tr:nth-child(odd) td {
-  background: var(--fill);
-}
-.log-set-preview tbody td:first-child {
-  border-radius: 8px 0 0 8px;
-}
-.log-set-preview tbody td:last-child {
-  border-radius: 0 8px 8px 0;
-}
-.log-set-preview td:nth-child(2) {
-  color: var(--ink-3);
-  font-weight: 500;
-}
-/* 지난번과 달라진 값만 강조색 */
-.log-set-preview td.is-changed {
-  color: var(--accent-ink);
-  font-weight: 700;
-}
-.log-set-preview th:first-child,
-.log-set-preview td:first-child {
-  width: 56px;
-}
-.log-set-preview p {
-  color: var(--ink-3);
-  font-size: 13px;
-  text-align: right;
-}
-.log-detail-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-}
-.log-distance-box {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 84px;
-  gap: 6px;
-}
-.log-form .log-distance-box input,
-.log-form .log-distance-box select {
-  min-height: 56px;
-}
-.log-rpe {
-  gap: 2px !important;
-}
-.log-rpe > span {
-  justify-self: start;
-}
-.log-rpe input[type="range"]::-webkit-slider-runnable-track {
-  background: linear-gradient(
-    to right,
-    var(--ink) 0 var(--range-pct, 50%),
-    var(--fill-2) var(--range-pct, 50%) 100%
-  );
-}
-.log-rpe-scale {
-  display: flex;
-  justify-content: space-between;
-  color: var(--ink-4);
-  font-size: 12px;
-  font-weight: 400;
-}
-.log-rpe-scale i {
-  font-style: normal;
-}
-.log-date {
-  grid-template-columns: auto minmax(0, 200px);
-  align-items: center;
-  justify-content: space-between;
-}
-.log-submit-bar {
-  position: sticky;
-  bottom: -24px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px;
-  margin: 0 -24px -24px;
-  padding: 12px 24px 24px;
-  border-top: 1px solid var(--line);
-  background: var(--paper);
-}
-.log-submit-more {
-  min-height: 52px;
-  border-radius: 12px;
-}
-@media (max-width: 760px) {
-  .log-submit-bar {
-    bottom: calc(-16px - env(safe-area-inset-bottom));
-    margin: 0 -16px calc(-16px - env(safe-area-inset-bottom));
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
-  }
-  .log-recent-exercises [role="group"],
-  .log-search-results [role="group"] {
-    margin: 0 -16px;
-    padding: 0 16px 2px;
-  }
-}
 @media (max-width: 560px) {
-  .log-exercise-fields,
-  .log-detail-grid,
-  .log-stepper-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .log-exercise-fields {
-    gap: 8px;
-  }
   /* 폰에서는 칸 이름을 숨기고(읽기 도구에는 남는다) 자리 표시 글로 대신한다 */
-  .log-form .log-field-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .log-form {
-    gap: 12px;
-  }
-  .log-block + .log-block {
-    padding-top: 12px;
-  }
-  .log-stepper-row {
-    gap: 8px;
-  }
-  .log-stepper label {
-    grid-template-columns: minmax(0, 1fr) 176px;
-    align-items: center;
-    color: var(--ink);
-    font-size: 15px;
-    font-weight: 600;
-  }
-  .log-stepper .log-field-error {
-    grid-column: 1 / -1;
-  }
-  .log-form .log-stepper input {
-    min-height: 52px;
-  }
-  .log-step {
-    top: 4px;
-  }
-  .log-step-down {
-    left: calc(100% - 176px + 4px);
-  }
-  .log-step-up {
-    right: 4px;
-  }
-  .log-step {
-    width: 44px;
-    height: 44px;
-  }
-  .log-form .log-stepper input {
-    padding: 0 48px;
-  }
-  .log-date {
-    grid-template-columns: minmax(0, 1fr) 176px;
-  }
 }
 
 .atlas-node-actions {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 8px;
-}
-.profile-context {
-  color: var(--ink-3);
-  font-size: 13px;
 }
 
 /* 내 안전 기준 */
@@ -1548,6 +1109,13 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   font-family: var(--font);
   border-radius: var(--radius-lg);
 }
+.toaster [data-sonner-toast] [data-button] {
+  height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: var(--radius);
+  font-size: 14px !important;
+  font-weight: 600;
+}
 
 /* ---------- 좁은 화면 셸 ---------- */
 @media (max-width: 1080px) {
@@ -1615,7 +1183,7 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   .site-shell {
     padding-bottom: calc(57px + env(safe-area-inset-bottom));
   }
-  /* 아래 탭: 오늘 · 세션 · [기록] · 탐색 · 분석. 가운데 기록 버튼만 먹색 원. */
+  /* 아래 탭: 오늘 · 루틴 · [기록하기] · 찾기 · 내 기록. 가운데 기록 버튼만 먹색 원. */
   .mobile-quick-nav {
     position: fixed;
     right: 0;
@@ -1701,49 +1269,17 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
     align-items: end;
     padding: 0;
   }
-  .log-modal {
-    width: 100%;
-    max-height: 92svh;
-    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
-    border-radius: 20px 20px 0 0;
-  }
-  .log-modal::before {
-    content: "";
-    display: block;
-    width: 36px;
-    height: 4px;
-    margin: 0 auto 12px;
-    border-radius: 2px;
-    background: var(--line-2);
-  }
   .rom-recommendation-grid {
     grid-template-columns: 1fr;
   }
-  .goal-pills button,
-  .session-choice-group button,
-  .weekly-goals button,
-  .weekly-goal-editor button,
-  .quick-category-options button,
-  .rom-filter button,
-  .region-selector button,
   .pathway-tabs button,
   .routine-goals button,
   .seated-recovery-duration button,
   .recovery-reflection-options [role="group"] button,
   .recovery-history-filters button,
-  .session-equipment-picker button,
-  .anatomy-view-control button,
   .scene-settings-row button,
-  .log-recent-exercises [role="group"] button,
-  .log-search-results [role="group"] button,
-  .session-preference-button,
   .session-guidance-toggle,
-  .preference-filter-button,
-  .filter-reset,
-  .wellness-toc button,
   .text-button,
-  .profile-link,
-  .weekly-log-button,
   .detail-alt,
   .icon-button {
     min-height: 44px;

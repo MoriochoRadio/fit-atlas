@@ -14,6 +14,15 @@ export type SeatedRecoveryRoutine = {
   exploreExerciseIds: string[];
 };
 
+/** 관련 동작 버튼에 쓰는 이름. 카탈로그 이름과 같은지는 테스트가 지킨다. */
+export const seatedExploreNames: Record<string, string> = {
+  "bodyweight-squat": "맨몸 스쿼트",
+  "counter-incline-pushup": "카운터 인클라인 푸시업",
+  "seated-march-to-stand": "시티드 마치·일어서기",
+  "seated-wrist-mobility": "시티드 손목 가동성",
+  "sit-to-stand": "의자 앉았다 일어나기",
+};
+
 export type SeatedRecoveryAdjustment = {
   label: string;
   guidance: string;

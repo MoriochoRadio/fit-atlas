@@ -1,3 +1,4 @@
+import type { Exercise } from "./catalogTypes";
 import type { TrainingLog } from "./trainingMetrics";
 
 export type LogFormValues = {
@@ -23,6 +24,82 @@ export const emptyLogFormValues: Omit<LogFormValues, "date" | "exercise"> = {
   intensity: "6",
 };
 
+const timeBasedCategories = ["러닝", "유산소"];
+
+/** 세트 대신 시간·거리로 적는 종목인가. 지난 기록이 있으면 그 모양을 따른다. */
+export function isTimeBasedExercise(
+  exercise: Pick<Exercise, "category"> | undefined,
+  last?: Pick<TrainingLog, "distance" | "distanceKm" | "load" | "sets" | "reps">
+) {
+  if (last)
+    return (
+      Boolean(last.distance || last.distanceKm) ||
+      (!last.load && last.sets <= 1 && last.reps <= 1)
+    );
+  return exercise ? timeBasedCategories.includes(exercise.category) : false;
+}
+
+/**
+ * 처음 적는 종목의 시작값. 예전에는 종목과 상관없이 3×8·40kg·35분이라
+ * 푸시업을 처음 적어도 40kg 이 들어가 있었다. 무게는 짐작해서 채우지 않고 비워 둔다(0).
+ */
+export function startingValuesFor(
+  exercise: Pick<Exercise, "category"> | undefined
+): typeof emptyLogFormValues {
+  if (isTimeBasedExercise(exercise))
+    return {
+      ...emptyLogFormValues,
+      sets: "1",
+      reps: "1",
+      load: "0",
+      minutes: "20",
+      intensity: "5",
+    };
+  return {
+    ...emptyLogFormValues,
+    sets: "3",
+    reps: "10",
+    load: "0",
+    minutes: "10",
+  };
+}
+
+/** 저장된 기록을 고치기 위해 입력 칸으로 되돌린다. 옛 백업의 distanceKm 도 읽는다. */
+export function logToFormValues(log: TrainingLog): LogFormValues {
+  const distance = log.distance ?? log.distanceKm;
+  return {
+    date: log.date,
+    exercise: log.exercise,
+    sets: String(log.sets),
+    reps: String(log.reps),
+    load: String(log.load),
+    minutes: String(log.minutes),
+    distance: distance === undefined ? "" : String(distance),
+    distanceUnit:
+      log.distance === undefined ? "km" : (log.distanceUnit ?? "km"),
+    intensity: String(log.intensity),
+  };
+}
+
+/** 입력 칸의 글자를 기록 한 건으로. 거리가 비면 거리 칸 자체를 두지 않는다. */
+export function formValuesToLog(
+  id: string,
+  values: LogFormValues
+): TrainingLog {
+  const distance = values.distance.trim() ? Number(values.distance) : undefined;
+  return {
+    id,
+    date: values.date,
+    exercise: values.exercise,
+    sets: Number(values.sets),
+    reps: Number(values.reps),
+    load: Number(values.load),
+    minutes: Number(values.minutes),
+    intensity: Number(values.intensity),
+    ...(distance ? { distance, distanceUnit: values.distanceUnit } : {}),
+  };
+}
+
 function byDateDescending(left: TrainingLog, right: TrainingLog) {
   return right.date.localeCompare(left.date);
 }
@@ -42,21 +119,12 @@ export function findLastEntryFor(logs: TrainingLog[], exercise: string) {
 export function buildLogFormValues(
   logs: TrainingLog[],
   exercise: string,
-  today: string
+  today: string,
+  starting: typeof emptyLogFormValues = emptyLogFormValues
 ): LogFormValues {
   const last = findLastEntryFor(logs, exercise);
-  if (!last) return { ...emptyLogFormValues, date: today, exercise };
-  return {
-    date: today,
-    exercise,
-    sets: String(last.sets),
-    reps: String(last.reps),
-    load: String(last.load),
-    minutes: String(last.minutes),
-    distance: last.distance === undefined ? "" : String(last.distance),
-    distanceUnit: last.distanceUnit ?? "km",
-    intensity: String(last.intensity),
-  };
+  if (!last) return { ...starting, date: today, exercise };
+  return { ...logToFormValues(last), date: today };
 }
 
 /**

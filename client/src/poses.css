@@ -10,7 +10,7 @@
   display: block;
   height: 3px;
   border-radius: 999px;
-  background: var(--blue-ink);
+  background: var(--ink);
   transform-origin: 0 50%;
 }
 .pose-head {

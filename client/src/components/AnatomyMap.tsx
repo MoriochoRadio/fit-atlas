@@ -1,233 +1,162 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import type { BodyRegion } from "@/lib/catalogTypes";
 
-type MuscleRegion = {
-  name: BodyRegion;
-  front?: string;
-  back?: string;
-  label: string;
-};
 type MuscleRoles = { primary: BodyRegion[]; supporting: BodyRegion[] } | null;
 
-const muscleRegions: MuscleRegion[] = [
+/**
+ * 몸 오른쪽 절반(가운데가 x=0)만 그리고 왼쪽은 뒤집어 쓴다. 앞면은 x=75, 뒷면은 x=225.
+ * 돌려 보는 그림이었을 때는 어깨·엉덩이가 화면 뒤로 숨어 한 번에 두 면을 볼 수 없었다.
+ */
+const shoulder =
+  "M34 71 C45 69 53 78 54 90 C54 98 51 104 47 107 C41 98 37 88 34 80 Z";
+const arm =
+  "M46 110 C52 106 56 111 58 121 C60 132 60 139 57 143 C50 142 46 128 46 110 Z M53 148 C59 144 64 152 66 166 C68 179 68 188 65 195 L60 195 C55 181 52 165 53 148 Z";
+const calf =
+  "M11 299 C20 293 30 303 29 322 C28 342 20 357 17 371 L11 371 C9 346 7 320 11 299 Z";
+
+const muscles: {
+  region: BodyRegion;
+  label: string;
+  front?: string;
+  back?: string;
+}[] = [
   {
-    name: "가슴",
+    region: "가슴",
     label: "대흉근",
     front:
-      "M81 107 C68 101 57 108 55 128 C67 140 80 143 94 137 L101 116 Z M109 116 L116 137 C130 143 143 140 155 128 C153 108 142 101 129 107 Z",
+      "M2 80 C10 75 24 73 32 80 C37 90 35 101 27 107 C17 111 6 109 2 105 Z",
   },
+  { region: "어깨", label: "삼각근", front: shoulder, back: shoulder },
+  { region: "팔", label: "상완근", front: arm, back: arm },
   {
-    name: "어깨",
-    label: "삼각근",
-    front:
-      "M57 106 C43 108 36 123 43 139 L58 137 L70 111 Z M140 111 L152 137 L167 139 C174 123 167 108 153 106 Z",
-    back: "M55 109 C41 111 35 126 43 141 L60 137 L70 112 Z M140 112 L150 137 L167 141 C175 126 169 111 155 109 Z",
-  },
-  {
-    name: "팔",
-    label: "상완근",
-    front:
-      "M43 139 L61 137 L59 205 C55 218 45 220 37 211 L37 164 Z M149 137 L167 139 L173 164 L173 211 C165 220 155 218 151 205 Z",
-    back: "M43 140 L61 137 L59 205 C55 218 45 220 37 211 L37 165 Z M149 137 L167 140 L173 165 L173 211 C165 220 155 218 151 205 Z",
-  },
-  {
-    name: "코어",
+    region: "코어",
     label: "복직근",
-    front: "M84 140 L126 140 L133 218 L77 218 Z",
-  },
-  {
-    name: "등",
-    label: "광배근",
-    back: "M67 112 L79 97 L131 97 L143 112 L133 214 L77 214 Z",
-  },
-  {
-    name: "둔근",
-    label: "둔근",
-    back: "M77 215 L103 215 L103 247 C90 252 76 245 70 230 Z M103 215 L129 215 L136 230 C130 245 116 252 103 247 Z",
-  },
-  {
-    name: "하체",
-    label: "대퇴·종아리",
     front:
-      "M76 218 L102 220 L98 358 L72 358 Z M106 220 L132 218 L136 358 L110 358 Z",
-    back: "M76 246 L102 247 L98 358 L72 358 Z M106 247 L132 246 L136 358 L110 358 Z",
+      "M2 111 C10 114 18 114 24 111 C28 124 27 144 25 160 C22 177 13 189 2 196 Z",
+  },
+  {
+    region: "등",
+    label: "광배근",
+    back: "M2 62 C9 68 21 71 31 76 C37 88 37 105 33 119 C28 140 18 158 2 170 Z",
+  },
+  {
+    region: "둔근",
+    label: "둔근",
+    back: "M2 186 C13 177 30 181 34 196 C37 211 31 221 18 223 C8 223 3 217 2 209 Z",
+  },
+  {
+    region: "하체",
+    label: "대퇴·종아리",
+    front: `M5 204 C14 196 31 198 34 212 C37 236 33 264 27 284 C21 291 12 289 9 281 C5 256 3 228 5 204 Z ${calf}`,
+    back: `M5 227 C14 231 27 229 35 221 C37 245 33 268 28 286 C21 291 12 289 9 281 C6 262 4 244 5 227 Z ${calf}`,
   },
 ];
 
-function defaultRotation(region: BodyRegion) {
-  return region === "등" || region === "둔근" ? 180 : 0;
+function Mannequin() {
+  return (
+    <g className="body-figure">
+      <ellipse cx="0" cy="30" rx="17" ry="21" />
+      <path className="body-limb" strokeWidth="18" d="M0 48 L0 70" />
+      <path d="M-34 70 C-20 64 20 64 34 70 C44 76 38 104 33 122 C29 142 28 158 34 190 C36 206 24 212 0 212 C-24 212 -36 206 -34 190 C-28 158 -29 142 -33 122 C-38 104 -44 76 -34 70 Z" />
+      {[1, -1].map(side => (
+        <g key={side} transform={`scale(${side} 1)`}>
+          <path className="body-limb" strokeWidth="23" d="M42 83 L53 140" />
+          <path className="body-limb" strokeWidth="17" d="M54 142 L63 196" />
+          <path className="body-limb" strokeWidth="12" d="M64 200 L66 214" />
+          <path className="body-limb" strokeWidth="33" d="M19 208 L18 280" />
+          <path className="body-limb" strokeWidth="23" d="M18 284 L15 366" />
+          <path className="body-limb" strokeWidth="13" d="M15 374 L20 381" />
+        </g>
+      ))}
+    </g>
+  );
 }
-function normalizedRotation(rotation: number) {
-  return ((rotation % 360) + 360) % 360;
-}
-function isBackView(rotation: number) {
-  const normalized = normalizedRotation(rotation);
-  return normalized > 70 && normalized < 290;
+
+/** 세 단계: 최근 7일에 안 씀 · 조금 · 많이(6세트 이상) */
+function activityLevel(sets: number) {
+  if (!sets) return "";
+  return sets >= 6 ? "is-worked-more" : "is-worked";
 }
 
 export function AnatomyMap({
-  activeRegion,
   selectedRegions,
   onToggleRegion,
   muscleRoles,
+  setsByRegion,
 }: {
-  activeRegion: BodyRegion;
   selectedRegions: BodyRegion[];
   onToggleRegion: (region: BodyRegion) => void;
   muscleRoles?: MuscleRoles;
+  setsByRegion: ReadonlyMap<BodyRegion, number>;
 }) {
-  const [rotation, setRotation] = useState(() => defaultRotation(activeRegion));
-  const [dragging, setDragging] = useState(false);
-  const dragStart = useRef<{ x: number; rotation: number } | null>(null);
-  const didDrag = useRef(false);
-  const view = isBackView(rotation) ? "back" : "front";
-  const displayedMuscles = useMemo(
-    () =>
-      muscleRegions.filter(region =>
-        view === "front" ? Boolean(region.front) : Boolean(region.back)
-      ),
-    [view]
-  );
-
-  useEffect(() => {
-    if (!selectedRegions.includes(activeRegion)) return;
-    setRotation(defaultRotation(activeRegion));
-  }, [activeRegion, selectedRegions]);
-
-  const startDrag = (event: React.PointerEvent<SVGSVGElement>) => {
-    dragStart.current = { x: event.clientX, rotation };
-    didDrag.current = false;
-    setDragging(true);
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-  };
-  const moveDrag = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (!dragStart.current) return;
-    const delta = event.clientX - dragStart.current.x;
-    if (Math.abs(delta) > 4) didDrag.current = true;
-    setRotation(dragStart.current.rotation + delta * 0.82);
-  };
-  const endDrag = (event: React.PointerEvent<SVGSVGElement>) => {
-    dragStart.current = null;
-    setDragging(false);
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
-    window.setTimeout(() => {
-      didDrag.current = false;
-    }, 0);
-  };
-  const toggleRegion = (region: BodyRegion) => {
-    if (!didDrag.current) onToggleRegion(region);
-  };
-  const selectedLabel =
-    selectedRegions.length > 1
-      ? `${selectedRegions.length}개 부위`
-      : activeRegion;
-
   return (
-    <div
-      className={`anatomy-stage anatomy-3d-stage view-${view} ${dragging ? "is-dragging" : ""}`}
-      aria-label="클릭·드래그 가능한 3D 근육 인체 모델"
-    >
-      <div className="anatomy-orbit anatomy-orbit-one" />
-      <div className="anatomy-orbit anatomy-orbit-two" />
-      <div
-        className="anatomy-view-control"
-        role="group"
-        aria-label="인체 모델 보기"
-      >
-        <button
-          className={view === "front" ? "is-selected" : ""}
-          aria-pressed={view === "front"}
-          onClick={() => setRotation(0)}
-        >
-          전면
-        </button>
-        <button
-          className={view === "back" ? "is-selected" : ""}
-          aria-pressed={view === "back"}
-          onClick={() => setRotation(180)}
-        >
-          후면
-        </button>
-      </div>
-      <svg
-        className="muscle-model-3d"
-        style={{ transform: `rotateX(2deg) rotateY(${rotation}deg)` }}
-        viewBox="0 0 210 390"
-        role="img"
-        aria-labelledby="anatomy-title anatomy-description"
-        onPointerDown={startDrag}
-        onPointerMove={moveDrag}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-      >
-        <title id="anatomy-title">
-          클릭과 드래그가 가능한 3D 스타일 인체 근육 모델
-        </title>
-        <desc id="anatomy-description">
-          좌우로 드래그해 인체를 회전하고, 근육을 클릭해 여러 부위를 선택할 수
-          있습니다. 현재 선택 부위는 {selectedRegions.join("·")}입니다.
-        </desc>
-        <defs>
-          <filter id="body-shadow" x="-40%" y="-20%" width="180%" height="140%">
-            <feDropShadow
-              dx="0"
-              dy="6"
-              stdDeviation="6"
-              floodColor="#16191f"
-              floodOpacity=".1"
-            />
-          </filter>
-        </defs>
-        <ellipse
-          className="model-ground-shadow"
-          cx="105"
-          cy="370"
-          rx="55"
-          ry="10"
-        />
-        <g className="muscle-model-body" filter="url(#body-shadow)">
-          <circle cx="105" cy="52" r="31" className="model-skin" />
-          <path
-            d="M82 82 Q105 68 128 82 L145 108 L136 215 L141 247 L142 360 L113 360 L105 257 L97 360 L68 360 L69 247 L74 215 L65 108 Z"
-            className="model-silhouette"
-          />
-          {displayedMuscles.map(region => {
-            const role = muscleRoles?.primary.includes(region.name)
-              ? "is-primary"
-              : muscleRoles?.supporting.includes(region.name)
-                ? "is-supporting"
-                : "";
-            return (
-              <path
-                key={region.name}
-                d={view === "front" ? region.front : region.back}
-                className={`muscle-zone muscle-${region.name} ${selectedRegions.includes(region.name) ? "is-active" : ""} ${role}`}
-                role="button"
-                tabIndex={0}
-                aria-pressed={selectedRegions.includes(region.name)}
-                aria-label={`${region.name} ${region.label} ${selectedRegions.includes(region.name) ? "선택 해제" : "선택"}`}
-                onClick={() => toggleRegion(region.name)}
-                onKeyDown={event => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onToggleRegion(region.name);
-                  }
-                }}
-              />
-            );
-          })}
+    <div className="body-map" role="group" aria-label="앞뒤 근육 지도">
+      <svg viewBox="0 0 300 412">
+        <g transform="translate(75 0)">
+          <Mannequin />
         </g>
+        <g transform="translate(225 0)">
+          <Mannequin />
+        </g>
+        {muscles.map(({ region, label, front, back }) => {
+          const selected = selectedRegions.includes(region);
+          const sets = setsByRegion.get(region) ?? 0;
+          const role = muscleRoles?.primary.includes(region)
+            ? "is-primary"
+            : muscleRoles?.supporting.includes(region)
+              ? "is-supporting"
+              : "";
+          return (
+            <g
+              key={region}
+              className={[
+                "muscle-zone",
+                activityLevel(sets),
+                selected ? "is-active" : "",
+                role,
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              role="button"
+              tabIndex={0}
+              aria-pressed={selected}
+              aria-label={`${region} ${label} ${selected ? "선택 해제" : "선택"}`}
+              onClick={() => onToggleRegion(region)}
+              onKeyDown={event => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                onToggleRegion(region);
+              }}
+            >
+              {(
+                [
+                  [front, 75],
+                  [back, 225],
+                ] as const
+              ).map(([shape, x]) =>
+                shape
+                  ? [1, -1].map(side => (
+                      <g
+                        key={`${x}-${side}`}
+                        transform={`translate(${x} 0) scale(${side} 1)`}
+                      >
+                        {/* 보이지 않는 넓은 테두리까지 눌린다. 어깨는 폭이 20 남짓이라
+                            손가락으로는 잘 안 맞았다. */}
+                        <path className="muscle-hit" d={shape} />
+                        <path className="muscle-shape" d={shape} />
+                      </g>
+                    ))
+                  : null
+              )}
+            </g>
+          );
+        })}
+        <text x="75" y="406">
+          앞
+        </text>
+        <text x="225" y="406">
+          뒤
+        </text>
       </svg>
-      <div className="anatomy-model-readout">
-        <span>{view === "front" ? "앞면" : "뒷면"}</span>
-        <b>{selectedLabel}</b>
-        <small>
-          {muscleRoles
-            ? "주동근 파랑 · 협응근 황토"
-            : "드래그하여 회전 · 복수 선택 가능"}
-        </small>
-      </div>
-      <div className="anatomy-label">좌우로 드래그 · 근육을 눌러 복수 선택</div>
     </div>
   );
 }

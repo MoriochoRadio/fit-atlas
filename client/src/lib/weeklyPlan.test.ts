@@ -137,7 +137,7 @@ describe("weekly plan", () => {
       referenceDate
     );
     expect(withAlternative.sessions.at(-1)).toMatchObject({
-      label: "오늘의 ROM 조절 · 데드버그",
+      label: "오늘의 범위 조절 · 데드버그",
       weekday: "금",
       duration: 15,
     });

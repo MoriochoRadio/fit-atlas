@@ -16,6 +16,8 @@ function renderCard() {
       exercise,
       detail,
       index: 0,
+      today: "2026-12-23",
+      onLog: () => undefined,
       isFavorite: false,
       onToggleFavorite: () => undefined,
       onViewed: () => undefined,

@@ -113,7 +113,7 @@ export function getFourWeekRomStatus(
           )
         : null;
     return {
-      label: `W${index + 1}`,
+      label: ["3주 전", "2주 전", "지난주", "이번 주"][index],
       completionRate,
       fatigueAverage,
       recordedDays: matches.length,

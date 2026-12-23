@@ -65,7 +65,7 @@ describe("Home recovery alternative flow", () => {
       within(topbar as HTMLElement).getByRole("button", { name: /운동 기록/ })
     );
     expect(
-      screen.getByRole("heading", { name: "시간·거리·부하의 흐름" })
+      screen.getByRole("heading", { name: "내 기록", level: 2 })
     ).toBeTruthy();
     expect(screen.getByText("거리 · 선택")).toBeTruthy();
     expect(screen.getByRole("option", { name: "km" })).toBeTruthy();
@@ -74,21 +74,20 @@ describe("Home recovery alternative flow", () => {
 
   it("synchronizes the 3D muscle model and text list, then opens a related exercise detail", async () => {
     render(createElement(Home));
-    const model = await waitFor(() =>
-      screen.getByLabelText("클릭·드래그 가능한 3D 근육 인체 모델")
-    );
+    const model = await waitFor(() => screen.getByLabelText("앞뒤 근육 지도"));
 
     fireEvent.click(screen.getByLabelText("등 광배근 선택 해제"));
     fireEvent.click(screen.getByLabelText("등 광배근 선택"));
+    // 앞과 뒤를 나란히 보여 주므로 돌리지 않아도 뒷면 근육이 바로 칠해진다.
     expect(
       within(model)
-        .getByRole("button", { name: "후면" })
+        .getByRole("button", { name: "등 광배근 선택 해제" })
         .getAttribute("aria-pressed")
     ).toBe("true");
     expect(
       screen.getByRole("button", { name: "등" }).getAttribute("aria-pressed")
     ).toBe("true");
-    expect(screen.getByRole("heading", { name: "등" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "등", level: 3 })).toBeTruthy();
 
     const relatedExercise = document.querySelector(
       ".anatomy-exercise-list button"
@@ -106,19 +105,18 @@ describe("Home recovery alternative flow", () => {
     ).toBe(true);
   });
 
-  it("rotates the muscle model, filters with multiple regions, and exposes exercise muscle roles", async () => {
+  it("shows both sides of the muscle model, filters with multiple regions, and exposes exercise muscle roles", async () => {
     render(createElement(Home));
-    const model = await waitFor(() =>
-      screen.getByLabelText("클릭·드래그 가능한 3D 근육 인체 모델")
-    );
-    const modelSvg = model.querySelector("svg") as SVGSVGElement;
+    const model = await waitFor(() => screen.getByLabelText("앞뒤 근육 지도"));
     const multiSelect = screen.getByRole("group", {
       name: "근육 부위 다중 선택",
     });
-    fireEvent.pointerDown(modelSvg, { pointerId: 1, clientX: 80 });
-    fireEvent.pointerMove(modelSvg, { pointerId: 1, clientX: 145 });
-    fireEvent.pointerUp(modelSvg, { pointerId: 1, clientX: 145 });
-    expect(modelSvg.getAttribute("style")).toContain("rotateY(233.3deg)");
+    // 일곱 부위가 모두 한 화면에서 눌린다(앞면 전용·뒷면 전용 포함).
+    ["가슴", "어깨", "팔", "코어", "등", "둔근", "하체"].forEach(region =>
+      expect(
+        within(model).getByRole("button", { name: new RegExp(`^${region} `) })
+      ).toBeTruthy()
+    );
 
     fireEvent.click(within(multiSelect).getByRole("button", { name: "가슴" }));
     expect(
@@ -179,7 +177,9 @@ describe("Home recovery alternative flow", () => {
       target: { value: "78" },
     });
     await waitFor(() =>
-      expect(screen.getAllByText(/78% · 집중 RPE 8/).length).toBeGreaterThan(0)
+      expect(
+        screen.getAllByText(/78% · 집중\s*RPE\s*8/).length
+      ).toBeGreaterThan(0)
     );
   });
 
@@ -188,16 +188,16 @@ describe("Home recovery alternative flow", () => {
     expect(
       screen.getByRole("heading", { name: "오늘의 운동", level: 1 })
     ).toBeTruthy();
-    expect(
-      screen.getByLabelText("오늘의 30분 전신 균형 세션 요약")
-    ).toBeTruthy();
     expect(screen.queryByRole("img", { name: /운동선수/ })).toBeNull();
     const startDock = screen.getByLabelText("오늘의 주요 행동");
     expect(within(startDock).getByText("운동 찾기")).toBeTruthy();
     expect(within(startDock).getByText("회복 가이드")).toBeTruthy();
-    fireEvent.click(
-      within(startDock).getByRole("button", { name: /오늘 세션/ })
-    );
+    const todayRoutine = within(startDock).getByRole("button", {
+      name: /오늘 루틴/,
+    });
+    expect(todayRoutine.textContent).toContain("30분");
+    expect(todayRoutine.textContent).toContain("전신 균형");
+    fireEvent.click(todayRoutine);
 
     await waitFor(() =>
       expect(
@@ -211,18 +211,15 @@ describe("Home recovery alternative flow", () => {
     ).toBeTruthy();
   });
 
-  it("히어로에는 상태 요약과 세션 카드만 남기고 외형 설정은 두지 않는다", async () => {
+  it("오늘 화면은 기록 상태에서 시작하고 외형 설정은 두지 않는다", async () => {
     render(createElement(Home));
-    const workspace = document.querySelector(".hero-workspace");
-    expect(workspace).toBeTruthy();
-    expect(screen.getByLabelText("오늘 운동 상태 요약")).toBeTruthy();
-    expect(
-      within(workspace as HTMLElement).getByText("전신 균형 세션")
-    ).toBeTruthy();
-    // 테마·모션 속도는 화면 설정으로 옮겼다.
-    expect(
-      document.querySelector(".hero-workspace .atlas-theme-control")
-    ).toBeNull();
+    const home = document.getElementById("scene-home") as HTMLElement;
+    expect(within(home).getByLabelText("이번 주 운동")).toBeTruthy();
+    // 기록이 없으면 바로 고를 수 있는 종목이, 있으면 지난번 무게가 먼저 나온다.
+    expect(within(home).getByLabelText("첫 기록")).toBeTruthy();
+    expect(within(home).queryByLabelText("다음 종목")).toBeNull();
+    // 테마·모션 속도는 화면 설정에만 있다.
+    expect(within(home).queryByRole("group", { name: "테마 선택" })).toBeNull();
     expect(screen.queryByRole("group", { name: "아틀라스 제어" })).toBeNull();
   });
 
@@ -232,17 +229,11 @@ describe("Home recovery alternative flow", () => {
       screen.getByRole("group", { name: "장비 선택" })
     );
     // 기본 환경은 집·매트다. 케이블·덤벨·트레드밀은 헬스장 장비라 고르면 환경도 맞춘다.
-    const card = document.querySelector(".hero-session-card") as HTMLElement;
-    expect(card.querySelector(":scope > span")?.textContent).toContain(
-      "집·매트"
-    );
+    const card = screen.getByRole("button", { name: /오늘 루틴/ });
+    expect(card.textContent).toContain("집·매트");
     fireEvent.click(within(picker).getByRole("button", { name: "트레드밀" }));
-    expect(card.querySelector(":scope > span")?.textContent).toContain(
-      "헬스장"
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "이 장비로 세션 설계" })
-    );
+    expect(card.textContent).toContain("헬스장");
+    fireEvent.click(card);
 
     await waitFor(() =>
       expect(
@@ -261,7 +252,7 @@ describe("Home recovery alternative flow", () => {
     const primaryNav = screen.getByRole("navigation", { name: "주요 메뉴" });
 
     fireEvent.click(
-      within(primaryNav).getByRole("link", { name: "운동 탐색" })
+      within(primaryNav).getByRole("link", { name: "운동 찾기" })
     );
     await waitFor(() =>
       expect(
@@ -271,10 +262,12 @@ describe("Home recovery alternative flow", () => {
       ).toBe(true)
     );
     expect(
-      screen.getByRole("heading", { name: "운동 탐색", level: 2 })
+      screen.getByRole("heading", { name: "운동 찾기", level: 2 })
     ).toBeTruthy();
 
-    fireEvent.click(within(primaryNav).getByRole("link", { name: "바디 맵" }));
+    fireEvent.click(
+      within(primaryNav).getByRole("link", { name: "부위 지도" })
+    );
     await waitFor(() =>
       expect(
         document
@@ -284,14 +277,12 @@ describe("Home recovery alternative flow", () => {
     );
     expect(
       screen.getByRole("heading", {
-        name: "바디 맵",
+        name: "부위 지도",
         level: 2,
       })
     ).toBeTruthy();
 
-    fireEvent.click(
-      within(primaryNav).getByRole("link", { name: "기록 분석" })
-    );
+    fireEvent.click(within(primaryNav).getByRole("link", { name: "내 기록" }));
     await waitFor(() =>
       expect(
         document
@@ -300,10 +291,10 @@ describe("Home recovery alternative flow", () => {
       ).toBe(true)
     );
     expect(
-      screen.getByRole("heading", { name: "기록 분석", level: 2 })
+      screen.getByRole("heading", { name: "내 기록", level: 2 })
     ).toBeTruthy();
 
-    fireEvent.click(within(primaryNav).getByRole("link", { name: "웰니스" }));
+    fireEvent.click(within(primaryNav).getByRole("link", { name: "회복" }));
     await waitFor(() =>
       expect(
         document
@@ -330,7 +321,7 @@ describe("Home recovery alternative flow", () => {
       ).toBe(true)
     );
     expect(
-      screen.getByRole("heading", { name: "운동 탐색", level: 2 })
+      screen.getByRole("heading", { name: "운동 찾기", level: 2 })
     ).toBeTruthy();
   });
 
@@ -343,19 +334,20 @@ describe("Home recovery alternative flow", () => {
         .find(button => button.classList.contains("desktop-only"))!
     );
     const dialog = await waitFor(() =>
-      screen.getByRole("dialog", { name: /장면 전환 설정/ })
+      screen.getByRole("dialog", { name: "화면 설정" })
     );
     const soundToggle = within(dialog).getByRole("checkbox", {
-      name: /장면 전환 효과음/,
+      name: /화면 전환 효과음/,
     }) as HTMLInputElement;
-    expect(soundToggle.checked).toBe(true);
-    fireEvent.click(soundToggle);
+    // 헬스장·사무실에서 탭을 누를 때마다 소리가 나지 않도록 처음에는 꺼 둔다.
     expect(soundToggle.checked).toBe(false);
+    fireEvent.click(soundToggle);
+    expect(soundToggle.checked).toBe(true);
     expect(
       JSON.parse(
         window.localStorage.getItem("fit-atlas-scene-experience") ?? "{}"
       )
-    ).toMatchObject({ soundEnabled: false });
+    ).toMatchObject({ soundEnabled: true });
   });
 
   it("opens scene settings from the mobile navigation entry without leaving its menu behind", async () => {
@@ -367,9 +359,7 @@ describe("Home recovery alternative flow", () => {
       .find(button => button.classList.contains("mobile-only"));
     fireEvent.click(mobileSettings!);
     await waitFor(() =>
-      expect(
-        screen.getByRole("dialog", { name: /장면 전환 설정/ })
-      ).toBeTruthy()
+      expect(screen.getByRole("dialog", { name: "화면 설정" })).toBeTruthy()
     );
     expect(navigation.classList.contains("is-open")).toBe(false);
   });
@@ -390,9 +380,7 @@ describe("Home recovery alternative flow", () => {
   it("restores the last scene when the app opens without an explicit scene hash", async () => {
     const firstVisit = render(createElement(Home));
     const primaryNav = screen.getByRole("navigation", { name: "주요 메뉴" });
-    fireEvent.click(
-      within(primaryNav).getByRole("link", { name: "기록 분석" })
-    );
+    fireEvent.click(within(primaryNav).getByRole("link", { name: "내 기록" }));
     await waitFor(() =>
       expect(
         document
@@ -417,7 +405,7 @@ describe("Home recovery alternative flow", () => {
     render(createElement(Home));
     const primaryNav = screen.getByRole("navigation", { name: "주요 메뉴" });
     fireEvent.click(
-      within(primaryNav).getByRole("link", { name: "운동 탐색" })
+      within(primaryNav).getByRole("link", { name: "운동 찾기" })
     );
     await waitFor(() =>
       expect(
@@ -458,37 +446,36 @@ describe("Home recovery alternative flow", () => {
       screen.getByRole("group", { name: "장비 선택" })
     );
     fireEvent.click(within(picker).getByRole("button", { name: "덤벨" }));
-    fireEvent.click(
-      screen.getByRole("button", { name: "이 장비로 세션 설계" })
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", {
-          name: "최근 덤벨 54% 설정으로 세션 다시 시작",
-        })
-      ).toBeTruthy()
-    );
 
     cleanup();
     render(createElement(Home));
+    // 다시 열면 환경은 기본값(집·매트)으로 돌아와 있고, 이어하기로 되찾는다.
     expect(
-      screen.getByRole("button", { name: "최근 세션 이어하기" })
+      screen.getByRole("heading", { name: "30분 전신 균형 세션 · 집·매트" })
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "최근 세션 이어하기" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "최근 덤벨 54% 설정으로 세션 다시 시작",
+      })
+    );
     expect(
       screen.getByRole("heading", { name: "30분 전신 균형 세션 · 헬스장" })
     ).toBeTruthy();
+    expect(
+      within(screen.getByRole("group", { name: "장비 선택" }))
+        .getByRole("button", { name: "덤벨" })
+        .getAttribute("aria-pressed")
+    ).toBe("true");
   });
 
   it("shows weekly completion flow, lets the user change the weekly goal, and gives the next direction", () => {
     render(createElement(Home));
-    const report = screen.getByLabelText("주간 아틀라스 상세 리포트");
+    const report = screen.getByRole("region", { name: "이번 주 계획" });
 
-    // 처음 온 사람에게는 0으로만 채워진 흐름 차트를 보여주지 않는다.
     // 목표 설정과 다음 방향은 시작하는 사람에게 필요하므로 항상 남아 있다.
     expect(
-      within(report).queryByRole("heading", { name: "주간 완료 흐름" })
-    ).toBeNull();
+      within(report).getByRole("img", { name: "주간 계획 3개 중 0개 완료" })
+    ).toBeTruthy();
     expect(within(report).getByRole("button", { name: "근력" })).toBeTruthy();
     expect(
       within(report).getByText(
@@ -496,10 +483,10 @@ describe("Home recovery alternative flow", () => {
       )
     ).toBeTruthy();
 
-    // 한 세션이라도 완료하면 흐름 차트가 나타나고, 다음 방향 문구도 바뀐다.
+    // 한 세션이라도 완료하면 진행 막대가 차고, 다음 방향 문구도 바뀐다.
     fireEvent.click(screen.getAllByRole("button", { name: /완료 처리/ })[0]!);
     expect(
-      within(report).getByRole("heading", { name: "주간 완료 흐름" })
+      within(report).getByRole("img", { name: "주간 계획 3개 중 1개 완료" })
     ).toBeTruthy();
     expect(
       within(report).getByText(
@@ -522,18 +509,18 @@ describe("Home recovery alternative flow", () => {
     ).toBeTruthy();
   });
 
-  it("opens session design directly from the weekly summary next action", () => {
+  it("opens the training log directly from a weekly plan row and completes it on save", () => {
     render(createElement(Home));
-    const report = screen.getByLabelText("주간 아틀라스 상세 리포트");
+    const report = screen.getByRole("region", { name: "이번 주 계획" });
     fireEvent.click(
-      within(report).getByRole("button", { name: "다음 세션 설계" })
+      within(report).getAllByRole("button", { name: /기록하기/ })[0]!
     );
+    const sheet = screen.getByRole("dialog", { name: "운동 기록 추가" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "저장" }));
     expect(
-      screen.getByRole("heading", {
-        name: "세션 설계",
-        level: 2,
-      })
+      within(report).getByRole("img", { name: "주간 계획 3개 중 1개 완료" })
     ).toBeTruthy();
+    expect(within(report).getByText(/운동 기록과 연결됨/)).toBeTruthy();
   });
 
   it("applies a quick exercise start path and makes the chosen condition visible", () => {
@@ -544,7 +531,9 @@ describe("Home recovery alternative flow", () => {
       within(launcher).getByRole("button", { name: /달리기·유산소/ })
     );
 
-    expect(within(launcher).getByText("러닝 · 심폐")).toBeTruthy();
+    const active = screen.getByRole("group", { name: "적용된 탐색 조건" });
+    expect(active.textContent).toContain("러닝");
+    expect(active.textContent).toContain("심폐");
     expect(
       screen.getByRole("button", { name: "러닝" }).getAttribute("aria-pressed")
     ).toBe("true");
@@ -554,13 +543,12 @@ describe("Home recovery alternative flow", () => {
     render(createElement(Home));
     const launcher = screen.getByLabelText("빠른 오늘 세션 시작");
 
-    fireEvent.click(
-      within(launcher).getByRole("button", { name: /30분 헬스장/ })
-    );
+    const gymStart = within(launcher).getByRole("button", {
+      name: /30분 헬스장/,
+    });
+    fireEvent.click(gymStart);
 
-    expect(
-      within(launcher).getByText("30분 · 헬스장 · 기초 근력")
-    ).toBeTruthy();
+    expect(gymStart.getAttribute("aria-pressed")).toBe("true");
     expect(
       screen.getByRole("heading", { name: "30분 기초 근력 세션 · 헬스장" })
     ).toBeTruthy();
@@ -580,12 +568,13 @@ describe("Home recovery alternative flow", () => {
     expect(guidanceToggle.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText(/피로·통증·수면 반응이 좋지 않으면/)).toBeTruthy();
     const wellnessNavigation = screen.getByRole("navigation", {
-      name: "웰니스 화면 빠른 이동",
+      name: "회복 화면 항목",
     });
-    ["회복 시작", "생활 습관", "유산소", "무점프", "안전"].forEach(name =>
-      expect(
-        within(wellnessNavigation).getByRole("button", { name })
-      ).toBeTruthy()
+    ["앉은 자리", "생활 습관", "유산소", "무점프", "시작 전 확인"].forEach(
+      name =>
+        expect(
+          within(wellnessNavigation).getByRole("button", { name })
+        ).toBeTruthy()
     );
   });
 
@@ -610,7 +599,7 @@ describe("Home recovery alternative flow", () => {
   it("세션 화면에서 블록을 편집하고, 화면 설정에서 속도를 바꾼다", async () => {
     // 블록 편집 진입점을 홈 기구에서 세션 구성(TIME MIX)으로 옮겼다.
     render(createElement(Home));
-    fireEvent.click(screen.getAllByRole("button", { name: /오늘 세션/ })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: /오늘 루틴/ }));
     await waitFor(() =>
       expect(
         document
@@ -675,35 +664,31 @@ describe("Home recovery alternative flow", () => {
 
     const primaryNav = screen.getByRole("navigation", { name: "주요 메뉴" });
     fireEvent.click(
-      within(primaryNav).getByRole("link", { name: "운동 탐색" })
+      within(primaryNav).getByRole("link", { name: "운동 찾기" })
     );
     expect(shell?.className).toContain("scene-explore");
     expect(
       within(primaryNav)
-        .getByRole("link", { name: "운동 탐색" })
+        .getByRole("link", { name: "운동 찾기" })
         .getAttribute("aria-current")
     ).toBe("page");
 
-    fireEvent.click(within(primaryNav).getByRole("link", { name: "웰니스" }));
+    fireEvent.click(within(primaryNav).getByRole("link", { name: "회복" }));
     expect(shell?.className).toContain("scene-wellness");
     expect(
       within(primaryNav)
-        .getByRole("link", { name: "웰니스" })
+        .getByRole("link", { name: "회복" })
         .getAttribute("aria-current")
     ).toBe("page");
   });
 
   it("renders the first catalog page first, then appends the next page on demand", async () => {
     render(createElement(Home));
-    expect(
-      screen.getByText(/18개 표시 · \d+\/990개 카탈로그를 불러왔습니다\./)
-    ).toBeTruthy();
+    expect(screen.getByText(/18개 표시 · 990개/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /운동 100개 더 보기/ }));
+    fireEvent.click(screen.getByRole("button", { name: "운동 더 보기" }));
     await waitFor(() =>
-      expect(
-        screen.getByText(/36개 표시 · \d+\/990개 카탈로그를 불러왔습니다\./)
-      ).toBeTruthy()
+      expect(screen.getByText(/36개 표시 · 990개/)).toBeTruthy()
     );
   });
 
@@ -794,12 +779,10 @@ describe("Home recovery alternative flow", () => {
       within(card!).getByLabelText("맨몸 스쿼트 사진 없는 자세 안내")
     ).toBeTruthy();
     expect(within(card!).getByText("기대 효과")).toBeTruthy();
-    expect(
-      within(card!).getByText("순서를 한눈에 보는 자세 지도")
-    ).toBeTruthy();
-    expect(within(card!).getByText("◎ 주로 쓰는 근육")).toBeTruthy();
-    expect(within(card!).getByText("↔ 호흡")).toBeTruthy();
-    expect(within(card!).getByText("↓ 어렵다면")).toBeTruthy();
+    expect(within(card!).getByText("동작 순서")).toBeTruthy();
+    expect(within(card!).getByText("주로 쓰는 근육")).toBeTruthy();
+    expect(within(card!).getByText("호흡")).toBeTruthy();
+    expect(within(card!).getByText("어렵다면")).toBeTruthy();
     expect(
       within(card!).getByLabelText("맨몸 스쿼트 ASCII 동작 도식")
     ).toBeTruthy();
@@ -810,7 +793,7 @@ describe("Home recovery alternative flow", () => {
     ).toBeTruthy();
     expect(within(card!).getByText("동작 도식")).toBeTruthy();
     expect(within(card!).getByText("중심축")).toBeTruthy();
-    expect(within(card!).getByText("ROM · 큼")).toBeTruthy();
+    expect(within(card!).getByText("가동 범위 · 큼")).toBeTruthy();
     expect(within(card!).getByText("시작 자세")).toBeTruthy();
     expect(within(card!).getByText("자세 단서")).toBeTruthy();
     expect(within(card!).getByText("자주 하는 실수")).toBeTruthy();
@@ -820,8 +803,10 @@ describe("Home recovery alternative flow", () => {
     expect(
       within(card!).getByRole("button", { name: "간단히 보기" })
     ).toBeTruthy();
-    fireEvent.click(within(card!).getByRole("button", { name: "ROM · 큼" }));
-    expect(screen.getAllByText(/맨몸 스쿼트 · 큰 ROM/).length).toBeGreaterThan(
+    fireEvent.click(
+      within(card!).getByRole("button", { name: "가동 범위 · 큼" })
+    );
+    expect(screen.getAllByText(/맨몸 스쿼트 · 큰 범위/).length).toBeGreaterThan(
       0
     );
     expect(screen.getAllByText("대체 운동 방식").length).toBeGreaterThan(0);
@@ -836,9 +821,7 @@ describe("Home recovery alternative flow", () => {
     const alternativeCard = screen
       .getByRole("heading", { name: "리버스 런지" })
       .closest("article");
-    expect(
-      within(alternativeCard!).getByText("순서를 한눈에 보는 자세 지도")
-    ).toBeTruthy();
+    expect(within(alternativeCard!).getByText("동작 순서")).toBeTruthy();
   });
 
   it("adds a ROM alternative to today’s routine and reflects half-step check-ins in the weekly dashboard", async () => {
@@ -855,22 +838,24 @@ describe("Home recovery alternative flow", () => {
     fireEvent.click(
       within(card!).getByRole("button", { name: "자세·근거 보기" })
     );
-    fireEvent.click(within(card!).getByRole("button", { name: "ROM · 큼" }));
+    fireEvent.click(
+      within(card!).getByRole("button", { name: "가동 범위 · 큼" })
+    );
     const routineAdd = screen
       .getAllByRole("button", { name: /오늘 루틴/ })
       .find(element => element.className.includes("alternative-routine-add"));
     expect(routineAdd).toBeTruthy();
     fireEvent.click(routineAdd!);
-    expect(screen.getByText("오늘의 ROM 조절 · 리버스 런지")).toBeTruthy();
+    expect(screen.getByText("오늘의 범위 조절 · 리버스 런지")).toBeTruthy();
     fireEvent.change(screen.getByRole("slider", { name: /통증/ }), {
       target: { value: "2.5" },
     });
     expect(
-      screen.getByLabelText("주간 피로 통증 및 추천 ROM 대시보드")
+      screen.getByLabelText("주간 피로 통증 및 추천 가동 범위 대시보드")
     ).toBeTruthy();
   });
 
-  it("화면 설정에서 중심축을 끄고, 라이브러리를 ROM 크기로 거른다", async () => {
+  it("화면 설정에서 중심축을 끄고, 라이브러리를 가동 범위로 거른다", async () => {
     render(createElement(Home));
     fireEvent.click(screen.getAllByRole("button", { name: /화면 설정/ })[0]!);
     const axis = await waitFor(() =>
@@ -882,7 +867,9 @@ describe("Home recovery alternative flow", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /닫기/ }));
 
-    const smallRomFilter = screen.getByRole("button", { name: "ROM · 작음" });
+    const smallRomFilter = screen.getByRole("button", {
+      name: "가동 범위 작음",
+    });
     fireEvent.click(smallRomFilter);
     expect(smallRomFilter.getAttribute("aria-pressed")).toBe("true");
   });
@@ -911,7 +898,7 @@ describe("Home recovery alternative flow", () => {
     screen
       .getAllByRole("button", { name: /완료 처리/ })
       .forEach(button => fireEvent.click(button));
-    expect(screen.getByText("오늘의 루틴을 모두 마쳤습니다.")).toBeTruthy();
+    expect(screen.getByText("이번 주 계획을 모두 마쳤습니다.")).toBeTruthy();
   });
 
   it("prioritizes a conservative ROM path when today’s pain signal is high", () => {
@@ -920,7 +907,7 @@ describe("Home recovery alternative flow", () => {
       target: { value: "4" },
     });
     expect(
-      screen.getAllByText("통증 신호가 크면 ROM 추천을 잠시 멈추세요").length
+      screen.getAllByText("통증이 크면 범위를 넓히지 마세요").length
     ).toBeGreaterThan(0);
     expect(
       screen.getByRole("button", { name: "회복 가이드 보기" })
@@ -1285,9 +1272,7 @@ describe("Home recovery alternative flow", () => {
     const typeFilter = screen.getByRole("group", {
       name: "운동 종류 빠른 필터",
     });
-    fireEvent.click(
-      within(typeFilter).getByRole("button", { name: "선호 조건 적용" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "선호 조건 적용" }));
     expect(
       within(typeFilter)
         .getByRole("button", { name: "맨몸운동" })
@@ -1313,7 +1298,10 @@ describe("Home recovery alternative flow", () => {
     expect(bodyweight.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(bodyweight);
     expect(bodyweight.getAttribute("aria-pressed")).toBe("true");
-    expect(within(typeFilter).getByText(/맨몸운동 \d+개 표시/)).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "맨몸운동 조건 빼기" })
+    ).toBeTruthy();
+    expect(screen.getByLabelText("검색 결과 수").textContent).toMatch(/^\d+개/);
 
     fireEvent.click(
       screen.getByRole("button", { name: "부위·목적·난이도 상세 조건" })
@@ -1326,9 +1314,7 @@ describe("Home recovery alternative flow", () => {
     ).toBe("장비 필요");
     expect(bodyweight.getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(
-      within(typeFilter).getByRole("button", { name: "조건 초기화" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "조건 초기화" }));
     expect(
       within(typeFilter)
         .getByRole("button", { name: "전체 보기" })
@@ -1356,12 +1342,11 @@ describe("Home recovery alternative flow", () => {
     fireEvent.change(sort, { target: { value: "duration" } });
     expect(sort.value).toBe("duration");
     expect(
-      within(typeFilter).getByText(/요가·필라테스 \d+개 표시/)
+      screen.getByRole("button", { name: "요가·필라테스 조건 빼기" })
     ).toBeTruthy();
+    expect(screen.getByLabelText("검색 결과 수").textContent).toMatch(/^\d+개/);
 
-    fireEvent.click(
-      within(typeFilter).getByRole("button", { name: "조건 초기화" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "조건 초기화" }));
     expect(sort.value).toBe("recommended");
   });
 
@@ -1382,9 +1367,8 @@ describe("Home recovery alternative flow", () => {
     const sort = screen.getByLabelText("정렬 기준") as HTMLSelectElement;
 
     expect(sort.value).toBe("recommended");
-    expect(screen.getByText("현재 정렬")).toBeTruthy();
     fireEvent.change(sort, { target: { value: "duration" } });
-    expect(screen.getByText("소요 시간순")).toBeTruthy();
+    expect(sort.selectedOptions[0]?.textContent).toBe("짧은 순");
 
     fireEvent.change(screen.getByLabelText("운동 검색"), {
       target: { value: "존재하지않는운동조건" },
@@ -1393,7 +1377,7 @@ describe("Home recovery alternative flow", () => {
       screen.getByRole("heading", { name: "일치하는 운동이 없습니다." })
     ).toBeTruthy();
     expect(screen.getByLabelText("적용된 탐색 조건").textContent).toContain(
-      "검색 · 존재하지않는운동조건"
+      "존재하지않는운동조건"
     );
 
     fireEvent.click(screen.getByRole("button", { name: "모든 조건 초기화" }));
@@ -1411,8 +1395,8 @@ describe("Home recovery alternative flow", () => {
   it("keeps mobile quick navigation and direct session and ROM starts available", async () => {
     render(createElement(Home));
     const quickNav = screen.getByLabelText("모바일 빠른 이동");
-    expect(within(quickNav).getByRole("link", { name: "세션" })).toBeTruthy();
-    expect(within(quickNav).getByRole("link", { name: "탐색" })).toBeTruthy();
+    expect(within(quickNav).getByRole("link", { name: "루틴" })).toBeTruthy();
+    expect(within(quickNav).getByRole("link", { name: "찾기" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /15분 집에서/ })).toBeTruthy();
     expect(screen.getByText(/준비 · 약/)).toBeTruthy();
     expect(screen.getByText(/주요 움직임 · 약/)).toBeTruthy();
@@ -1426,18 +1410,16 @@ describe("Home recovery alternative flow", () => {
       within(sessionSection!).getByRole("button", { name: "기초 근력" })
     );
     await waitFor(() =>
-      expect(screen.getByLabelText("이전 세션 비중 비교")).toBeTruthy()
-    );
-    // 목표만 바꾸면 30분 세션의 시간 배분은 그대로라, 변화량 대신 그 사실을 알린다.
-    expect(screen.getByLabelText("세션 비중 변화량").textContent).toMatch(
-      /%p|시간 배분은 그대로/
+      expect(
+        screen.getByRole("heading", { name: /30분 기초 근력 세션/ })
+      ).toBeTruthy()
     );
     expect(
       screen.getByRole("button", { name: "이번 주 계획에 추가" })
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "운동 기록 열기" })).toBeTruthy();
 
-    fireEvent.click(within(quickNav).getByRole("link", { name: "세션" }));
+    fireEvent.click(within(quickNav).getByRole("link", { name: "루틴" }));
     await waitFor(() =>
       expect(
         document
@@ -1445,7 +1427,7 @@ describe("Home recovery alternative flow", () => {
           ?.classList.contains("scene-session")
       ).toBe(true)
     );
-    fireEvent.click(within(quickNav).getByRole("link", { name: "탐색" }));
+    fireEvent.click(within(quickNav).getByRole("link", { name: "찾기" }));
     await waitFor(() =>
       expect(
         document
@@ -1453,7 +1435,7 @@ describe("Home recovery alternative flow", () => {
           ?.classList.contains("scene-explore")
       ).toBe(true)
     );
-    const smallRom = screen.getByRole("button", { name: "ROM · 작음" });
+    const smallRom = screen.getByRole("button", { name: "가동 범위 작음" });
     fireEvent.click(smallRom);
     expect(smallRom.getAttribute("aria-pressed")).toBe("true");
   });
@@ -1465,9 +1447,10 @@ describe("Home recovery alternative flow", () => {
     })[0];
     const card = detailTrigger.closest("article");
     expect(card).toBeTruthy();
-    await waitFor(() =>
-      expect(card?.querySelectorAll(".exercise-meta span").length).toBe(2)
-    );
+    // 접힌 카드에는 종류·난이도·부위·장비 한 줄만 둔다.
+    expect(
+      card?.querySelector(".exercise-meta")?.textContent?.split(" · ").length
+    ).toBe(4);
     expect(card?.querySelector(".exercise-detail")).toBeNull();
     expect(detailTrigger.getAttribute("aria-expanded")).toBe("false");
 
@@ -1477,8 +1460,12 @@ describe("Home recovery alternative flow", () => {
       within(card!).getByRole("button", { name: "간단히 보기" })
     ).toBeTruthy();
     expect(detailTrigger.getAttribute("aria-expanded")).toBe("true");
-    expect(card?.querySelector(".exercise-meta b")?.textContent).toBe("시간");
-    fireEvent.click(within(card!).getByRole("button", { name: "변형 비교" }));
+    expect(card?.querySelector(".english-name")?.textContent).toMatch(
+      / · \d+.*(세트|회|분|초)/
+    );
+    fireEvent.click(
+      within(card!).getByRole("button", { name: "같은 종류의 쉬운 운동" })
+    );
     const typeFilter = screen.getByRole("group", {
       name: "운동 종류 빠른 필터",
     });
@@ -1533,26 +1520,24 @@ describe("Home recovery alternative flow", () => {
     );
   });
 
-  it("keeps the mobile result location, selected-region comparison, and first-record outcome explicit", () => {
+  it("keeps the result count, selected-region comparison, and first-record outcome explicit", () => {
     render(createElement(Home));
-    expect(
-      screen.getByLabelText("모바일 탐색 결과 위치").textContent
-    ).toContain("표시 중");
+    expect(screen.getByLabelText("검색 결과 수").textContent).toContain("990");
+    const selector = screen.getByRole("group", { name: "근육 부위 다중 선택" });
+    fireEvent.click(within(selector).getByRole("button", { name: "가슴" }));
     expect(
       screen.getByLabelText("선택 부위 운동 비교 요약").textContent
-    ).toContain("공통 자극");
-    const firstRecordRoute = screen.getByLabelText("첫 기록 다음 흐름");
+    ).toContain("함께 쓰는 운동");
     expect(
-      within(firstRecordRoute).getByText(/운동·시간·RPE 입력/)
-    ).toBeTruthy();
-    expect(
-      within(firstRecordRoute).getByText(/주간 흐름에 첫 신호 표시/)
+      within(screen.getByLabelText("첫 기록")).getByText(
+        /다음부터 지난번 무게가 여기에 먼저 보입니다/
+      )
     ).toBeTruthy();
   });
 
   it("keeps an empty progress dashboard focused on the weekly signal and first record action", () => {
     render(createElement(Home));
-    expect(screen.getByText("이번 주 피로·통증·ROM 흐름")).toBeTruthy();
+    expect(screen.getByText("이번 주 피로·통증·가동 범위")).toBeTruthy();
     const volumeChart = screen
       .getByRole("heading", { name: "최근 7일 볼륨" })
       .closest("div");
@@ -1566,10 +1551,8 @@ describe("Home recovery alternative flow", () => {
     render(createElement(Home));
     const route = document.querySelector(".wellness-toc");
     expect(route?.querySelectorAll("button").length).toBeGreaterThan(0);
-    const startRecovery = screen.getByRole("button", {
-      name: "5분 가볍게 시작",
-    });
-    fireEvent.click(startRecovery);
+    // 짧은 5분 루틴이 누를 것 없이 처음부터 펼쳐져 있다.
+    expect(screen.getByRole("heading", { name: "5분 자리 리셋" })).toBeTruthy();
     const durationSelector = screen.getByRole("group", {
       name: "앉은 자세 회복 루틴 시간 선택",
     });
@@ -1580,25 +1563,22 @@ describe("Home recovery alternative flow", () => {
     ).toBe("true");
   });
 
-  it("keeps recovery stages and the weekly report-to-session route explicit", () => {
+  it("keeps recovery stages and what a weekly goal changes explicit", () => {
     render(createElement(Home));
     const recoveryStages = screen.getByLabelText("회복 프로토콜 단계");
-    expect(within(recoveryStages).getByText(/01 \/ 운동 전 준비/)).toBeTruthy();
-    expect(within(recoveryStages).getByText(/03 \/ 부하 재개/)).toBeTruthy();
-    // 번호만 붙인 장식 대신, 버튼을 누르면 무엇이 넘어가는지 알려 준다
-    const nextSessionRoute = document.querySelector(".weekly-next-route");
-    expect(nextSessionRoute?.textContent).toContain("세션 설계를 열면");
-    expect(nextSessionRoute?.textContent).toContain("이번 주 목표");
+    expect(within(recoveryStages).getByText("운동 전 준비")).toBeTruthy();
+    expect(within(recoveryStages).getByText("부하 재개")).toBeTruthy();
+    // 번호만 붙인 장식 대신, 목표를 누르면 무엇이 바뀌는지 알려 준다
+    const plan = screen.getByRole("region", { name: "이번 주 계획" });
+    expect(plan.textContent).toContain("목표를 바꾸면");
+    expect(plan.textContent).toContain("완료한 세션은 그대로 둡니다");
   });
 
   it("feeds a changed weekly goal into the next session design", async () => {
     render(createElement(Home));
     const weeklyGoal = screen.getByRole("group", { name: "이번 주 운동 목표" });
     fireEvent.click(within(weeklyGoal).getByRole("button", { name: "근력" }));
-    expect(document.querySelector(".weekly-next-route")?.textContent).toContain(
-      "근력"
-    );
-    fireEvent.click(screen.getByRole("button", { name: "다음 세션 설계" }));
+    fireEvent.click(screen.getByRole("button", { name: /오늘 루틴/ }));
     await waitFor(() =>
       expect(
         document
@@ -1607,13 +1587,17 @@ describe("Home recovery alternative flow", () => {
       ).toBe(true)
     );
     expect(
-      document.querySelector(".session-current-state")?.textContent
+      document.querySelector(".session-plan-head h3")?.textContent
     ).toContain("기초 근력");
   });
 
   it("moves keyboard context to the active scene after mobile quick navigation", async () => {
     render(createElement(Home));
-    fireEvent.click(screen.getByRole("link", { name: "세션" }));
+    fireEvent.click(
+      within(screen.getByLabelText("모바일 빠른 이동")).getByRole("link", {
+        name: "루틴",
+      })
+    );
     const sessionScene = document.getElementById("scene-session");
     await waitFor(() => {
       expect(

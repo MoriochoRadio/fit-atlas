@@ -37,14 +37,14 @@ export function RomStatusDashboard({
     <section
       ref={dashboardRef}
       className="rom-status-dashboard"
-      aria-label="주간 피로 통증 및 추천 ROM 대시보드"
+      aria-label="주간 피로 통증 및 추천 가동 범위 대시보드"
     >
       <div className="rom-status-head">
         <div>
-          <h3>이번 주 피로·통증·ROM 흐름</h3>
+          <h3>이번 주 피로·통증·가동 범위</h3>
           <p>
-            체크인한 날짜만 표시합니다. 빈 칸은 입력이 없는 날이며, 점수는
-            진단이 아닌 오늘의 운동 조절 참고용입니다.
+            컨디션을 적은 날만 보입니다. 점수는 진단이 아니라 오늘 운동을
+            조절하는 참고입니다.
           </p>
         </div>
         <div>
@@ -122,15 +122,11 @@ export function RomStatusDashboard({
                 </div>
                 <b>{day.record.recommendedRom}</b>
                 <small>
-                  E {day.record.energy} · P {day.record.pain}
+                  에너지 {day.record.energy} · 통증 {day.record.pain}
                 </small>
               </>
             ) : (
-              <p>
-                입력
-                <br />
-                대기
-              </p>
+              <p>–</p>
             )}
           </article>
         ))}
@@ -144,7 +140,7 @@ export function RomStatusDashboard({
           <i className="pain" />
           통증
         </span>
-        <span>ROM · 작음 / 보통 / 회복</span>
+        <span>가동 범위 · 작음 / 보통 / 회복</span>
       </div>
       <section
         className="monthly-rom-summary"
@@ -153,8 +149,8 @@ export function RomStatusDashboard({
         <div>
           <h4>완료율과 피로 변화</h4>
           <p>
-            기록이 있는 주만 수치를 표시하며, 이전 주의 완료율은 로컬에 남은
-            실제 계획 데이터가 있을 때만 보여 줍니다.
+            컨디션을 적은 주만 보입니다. 지난주 완료율은 그 주 계획이 남아 있을
+            때만 나옵니다.
           </p>
         </div>
         <div className="monthly-rom-bars">

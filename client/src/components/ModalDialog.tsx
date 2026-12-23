@@ -19,6 +19,8 @@ function focusableItems(root: HTMLElement) {
     root.querySelectorAll<HTMLElement>(focusableSelector)
   ).filter(element => {
     if (element.closest("[hidden]")) return false;
+    // 부모가 감춰진 경우까지 본다. 기록 시트는 종목을 고르는 동안 숫자 칸을 CSS 로 감춘다.
+    if (element.checkVisibility && !element.checkVisibility()) return false;
     const style = getComputedStyle(element);
     return style.display !== "none" && style.visibility !== "hidden";
   });
@@ -72,7 +74,17 @@ export function ModalDialog({
     };
 
     document.addEventListener("keydown", trapTab, true);
+    // 뒤쪽 화면이 손가락을 따라 함께 밀리지 않게 한다. 대화상자가 겹치면 마지막 것이 푼다.
+    // 스크롤 막대가 사라진 만큼 비워 두어야 뒤 화면이 옆으로 튀지 않는다.
+    const root = document.documentElement;
+    if (!root.classList.contains("has-dialog"))
+      document.body.style.paddingRight = `${Math.max(0, window.innerWidth - root.clientWidth)}px`;
+    root.classList.add("has-dialog");
     return () => {
+      if (document.querySelectorAll('[aria-modal="true"]').length <= 1) {
+        root.classList.remove("has-dialog");
+        document.body.style.paddingRight = "";
+      }
       document.removeEventListener("keydown", trapTab, true);
       if (opener && document.contains(opener)) opener.focus();
     };

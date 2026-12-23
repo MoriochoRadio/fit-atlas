@@ -44,12 +44,12 @@ export function SceneExperienceDialog({
   onChangeAxisVisible,
 }: SceneExperienceDialogProps) {
   const sceneLabel = {
-    home: "홈",
-    session: "오늘 세션",
-    explore: "운동 탐색",
-    anatomy: "바디 맵",
-    progress: "기록 분석",
-    wellness: "웰니스",
+    home: "오늘",
+    session: "루틴",
+    explore: "운동 찾기",
+    anatomy: "부위 지도",
+    progress: "내 기록",
+    wellness: "회복",
   }[preferences.lastScene];
   return (
     <ModalDialog
@@ -59,15 +59,14 @@ export function SceneExperienceDialog({
     >
       <div className="modal-head">
         <div>
-          <h2 id="scene-settings-title">장면 전환 설정</h2>
+          <h2 id="scene-settings-title">화면 설정</h2>
         </div>
         <button onClick={onClose} className="icon-button" aria-label="닫기">
           <X size={19} />
         </button>
       </div>
       <p className="modal-description">
-        장면을 바꿀 때의 감각과 다음 접속 시 시작 위치를 이 기기에서만
-        조절합니다.
+        여기서 바꾼 설정은 이 기기에만 저장됩니다.
       </p>
       <div className="scene-settings-content">
         <label className="scene-sound-toggle">
@@ -78,18 +77,18 @@ export function SceneExperienceDialog({
           />
           <span>
             <Volume2 size={18} />
-            <b>장면 전환 효과음</b>
+            <b>화면 전환 효과음</b>
             <small>
               {preferences.soundEnabled
-                ? "켜짐 · 화면을 직접 전환할 때 짧고 부드러운 안내음이 재생됩니다."
-                : "꺼짐 · 화면 이동은 시각 전환만 사용합니다."}
+                ? "켜짐 · 화면을 옮길 때 짧은 소리가 납니다."
+                : "꺼짐"}
             </small>
           </span>
         </label>
         <article className="last-scene-status">
           <span>마지막 화면</span>
           <b>{sceneLabel}</b>
-          <p>마지막으로 본 장면은 다음 접속 시 자동으로 복원됩니다.</p>
+          <p>다음에 열면 이 화면부터 보입니다.</p>
         </article>
       </div>
       <section className="scene-settings-group" aria-label="화면 외형">

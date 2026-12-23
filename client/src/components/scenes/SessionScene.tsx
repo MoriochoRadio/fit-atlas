@@ -1,25 +1,22 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
-  CalendarDays,
+  CalendarPlus,
   Check,
   HeartPulse,
+  Pencil,
   Plus,
-  ShieldCheck,
-  Sparkles,
-  Timer,
 } from "lucide-react";
+import { HeroRecentEquipmentResume } from "@/components/HeroRecentEquipmentResume";
 import { SectionTitle } from "@/components/SectionPrimitives";
-import { SessionComposition } from "@/components/SessionComposition";
-import { withJosa } from "@/lib/josa";
-import {
-  parseSessionMovements,
-  type SessionMovement,
-} from "@/lib/sessionMovement";
-import type { AtlasInteractionPreferences } from "@/lib/localStore";
 import type { CheckinRecommendation, DailyCheckin } from "@/lib/dailyCheckin";
+import { equipmentSessionSetup } from "@/lib/equipmentSessionSetup";
+import { goalCopy } from "@/lib/goalCopy";
+import type {
+  AtlasInteractionPreferences,
+  HeroEquipment,
+} from "@/lib/localStore";
 import type { getPersonalizedProgram } from "@/lib/personalization";
-import type { ProfilePreferences } from "@/lib/profilePreferences";
 import {
   sessionQuickStarts,
   type buildSession,
@@ -27,23 +24,130 @@ import {
   type SessionEnvironment,
   type SessionGoal,
 } from "@/lib/sessionBuilder";
+import {
+  parseSessionMovements,
+  personalizeMovements,
+  type SessionMovement,
+} from "@/lib/sessionMovement";
+import type { TrainingLog } from "@/lib/trainingMetrics";
 import type { getWeeklyPlanInsight, WeeklyPlan } from "@/lib/weeklyPlan";
-import { goalCopy } from "@/lib/goalCopy";
+import { doseText } from "@/lib/workoutBoard";
+import type { RecoveryRoutineRecord } from "@/lib/wellnessPreferences";
 
 type SessionPlan = ReturnType<typeof buildSession>;
 
+const goalNames: Record<SessionGoal, string> = {
+  all_round: "전신 균형",
+  strength: "기초 근력",
+  endurance: "심폐 리듬",
+};
+const environmentNames: Record<SessionEnvironment, string> = {
+  home: "집·매트",
+  gym: "헬스장",
+  outdoor: "야외·걷기",
+};
+const equipmentNames: Record<HeroEquipment, string> = {
+  cable: "케이블",
+  dumbbell: "덤벨",
+  treadmill: "트레드밀",
+};
+
+function ChoiceRow<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+  groupLabel,
+}: {
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T | null;
+  onChange: (value: T) => void;
+  groupLabel?: string;
+}) {
+  return (
+    <div className="session-choice-group">
+      <span aria-hidden="true">{label}</span>
+      <div role="group" aria-label={groupLabel ?? label}>
+        {options.map(option => (
+          <button
+            key={option.value}
+            type="button"
+            className={value === option.value ? "is-selected" : ""}
+            aria-pressed={value === option.value}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
- * 한 자리에 넣을 수 있는 운동이 스무 개 넘는 경우가 있다. 전부 한 줄에 늘어놓으면
- * 무엇을 하라는 건지 읽히지 않으므로, 한 가지를 앞에 두고 나머지는 접어 둔다.
+ * 한 자리에 넣을 수 있는 운동이 스무 개 넘는 경우가 있다. 한 가지를 앞에 두고
+ * 나머지는 접어 두되, 고르면 그 자리에 바꿔 넣는다.
  */
-function SessionMovementItem({ movement }: { movement: SessionMovement }) {
+function SessionMovementItem({
+  movement,
+  loggable,
+  lastFor,
+  doneToday,
+  onLog,
+  onOpenGuide,
+}: {
+  movement: SessionMovement;
+  loggable: (name: string) => boolean;
+  lastFor: (name: string) => TrainingLog | undefined;
+  doneToday: Set<string>;
+  onLog: (name: string, dose?: string) => void;
+  onOpenGuide: (name: string) => void;
+}) {
+  const [swapped, setSwapped] = useState<string | null>(null);
   const [showAlternatives, setShowAlternatives] = useState(false);
+  const candidates = [movement.primary, ...movement.alternatives];
+  const name =
+    swapped && candidates.includes(swapped) ? swapped : movement.primary;
+  const last = lastFor(name);
+  const canLog = loggable(name);
+  const isDone = doneToday.has(name);
+  const note = [movement.dose, last && `지난번 ${doseText(last)}`]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <>
-      <b className="session-movement-primary">{movement.primary}</b>
-      {movement.dose && (
-        <span className="session-movement-dose">{movement.dose}</span>
-      )}
+      <div className="session-movement-row">
+        <div>
+          {canLog ? (
+            <button
+              type="button"
+              className="session-movement-primary"
+              onClick={() => onOpenGuide(name)}
+              aria-label={`${name} 자세 보기`}
+            >
+              {name}
+            </button>
+          ) : (
+            <b className="session-movement-primary">{name}</b>
+          )}
+          {note && <span className="session-movement-dose">{note}</span>}
+        </div>
+        {canLog && (
+          <button
+            type="button"
+            className={`session-movement-log${isDone ? " is-done" : ""}`}
+            onClick={() => onLog(name, movement.dose)}
+            aria-label={`${name} ${isDone ? "오늘 기록함, 한 번 더 기록" : "기록하기"}`}
+          >
+            {isDone ? (
+              <Check size={18} strokeWidth={2.6} aria-hidden="true" />
+            ) : (
+              "기록"
+            )}
+          </button>
+        )}
+      </div>
       {movement.alternatives.length > 0 && (
         <>
           <button
@@ -53,14 +157,26 @@ function SessionMovementItem({ movement }: { movement: SessionMovement }) {
             onClick={() => setShowAlternatives(current => !current)}
           >
             {showAlternatives
-              ? "대체 운동 접기"
-              : `대체 운동 ${movement.alternatives.length}개`}
+              ? "접기"
+              : `다른 운동으로 바꾸기 ${movement.alternatives.length}`}
           </button>
           {showAlternatives && (
             <ul className="session-movement-alternatives">
-              {movement.alternatives.map(alternative => (
-                <li key={alternative}>{alternative}</li>
-              ))}
+              {candidates
+                .filter(candidate => candidate !== name)
+                .map(candidate => (
+                  <li key={candidate}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSwapped(candidate);
+                        setShowAlternatives(false);
+                      }}
+                    >
+                      {candidate}
+                    </button>
+                  </li>
+                ))}
             </ul>
           )}
         </>
@@ -73,11 +189,7 @@ type SessionSceneProps = {
   goal: keyof typeof goalCopy;
   onChangeGoal: (goal: keyof typeof goalCopy) => void;
   plan: ReturnType<typeof getPersonalizedProgram>;
-  profileForm: ProfilePreferences;
   onOpenProfile: () => void;
-  onGoToExplore: () => void;
-  onApplySavedPreferences: () => void;
-  onApplySavedEnvironment: () => void;
   checkin: DailyCheckin;
   onChangeCheckin: (
     field: "energy" | "sleep" | "stress" | "pain",
@@ -86,6 +198,8 @@ type SessionSceneProps = {
   checkinRecommendation: CheckinRecommendation;
   /** 오늘 컨디션을 실제로 입력했는지. */
   checkinRecorded: boolean;
+  /** 홈의 "컨디션"에서 왔을 때 값이 바뀐다. 접힌 칸을 열고 그리로 옮긴다. */
+  checkinRequest: number;
   sessionGoal: SessionGoal;
   onChangeSessionGoal: (goal: SessionGoal) => void;
   sessionEnvironment: SessionEnvironment;
@@ -96,15 +210,27 @@ type SessionSceneProps = {
   sessionGuidanceOpen: boolean;
   onToggleSessionGuidance: () => void;
   sessionPlan: SessionPlan;
-  atlasSessionPlan: SessionPlan;
-  atlasBlocks: SessionPlan["blocks"];
   atlasInteraction: AtlasInteractionPreferences;
+  /** 기구를 실제로 고른 적이 있는지. 기본값을 고른 것처럼 칠하지 않는다. */
+  equipmentChosen: boolean;
+  onChangeEquipment: (equipment: HeroEquipment) => void;
+  onChangeResistance: (resistance: number) => void;
+  onResumeRecentSession: () => void;
   machineSessionIntensity: { rpe: number; label: string; target: string };
   onOpenBlock: (index: number) => void;
   onOpenSessionLog: () => void;
-  onAddSessionToWeek: (plan: SessionPlan, message: string) => void;
+  onLogMovement: (exercise: string, dose?: string) => void;
+  onOpenGuide: (exercise: string) => void;
+  isKnownExercise: (name: string) => boolean;
+  recentExercises: string[];
+  lastFor: (exercise: string) => TrainingLog | undefined;
+  doneToday: Set<string>;
+  onAddSessionToWeek: () => void;
   weeklyPlan: WeeklyPlan;
   weeklyPlanInsight: ReturnType<typeof getWeeklyPlanInsight>;
+  weeklyDirection: string;
+  recoverySignal: string | null;
+  recoveryHistory: RecoveryRoutineRecord[];
   onChangeWeeklyGoal: (goal: WeeklyPlan["goal"]) => void;
   onToggleWeeklySession: (sessionId: string) => void;
   onStartPlanLog: (session: WeeklyPlan["sessions"][number]) => void;
@@ -114,15 +240,12 @@ export function SessionScene({
   goal,
   onChangeGoal,
   plan,
-  profileForm,
   onOpenProfile,
-  onGoToExplore,
-  onApplySavedPreferences,
-  onApplySavedEnvironment,
   checkin,
   onChangeCheckin,
   checkinRecommendation,
   checkinRecorded,
+  checkinRequest,
   sessionGoal,
   onChangeSessionGoal,
   sessionEnvironment,
@@ -133,19 +256,53 @@ export function SessionScene({
   sessionGuidanceOpen,
   onToggleSessionGuidance,
   sessionPlan,
-  atlasSessionPlan,
-  atlasBlocks,
   atlasInteraction,
+  equipmentChosen,
+  onChangeEquipment,
+  onChangeResistance,
+  onResumeRecentSession,
   machineSessionIntensity,
   onOpenBlock,
   onOpenSessionLog,
+  onLogMovement,
+  onOpenGuide,
+  isKnownExercise,
+  recentExercises,
+  lastFor,
+  doneToday,
   onAddSessionToWeek,
   weeklyPlan,
   weeklyPlanInsight,
+  weeklyDirection,
+  recoverySignal,
+  recoveryHistory,
   onChangeWeeklyGoal,
   onToggleWeeklySession,
   onStartPlanLog,
 }: SessionSceneProps) {
+  const checkinRef = useRef<HTMLDetailsElement | null>(null);
+  useEffect(() => {
+    if (!checkinRequest || !checkinRef.current) return;
+    checkinRef.current.open = true;
+    // 장면이 바뀌며 맨 위로 올라간 다음에 옮긴다.
+    const timer = window.setTimeout(
+      () => checkinRef.current?.scrollIntoView({ block: "center" }),
+      80
+    );
+    return () => window.clearTimeout(timer);
+  }, [checkinRequest]);
+
+  const totalMinutes = Math.max(
+    sessionPlan.blocks.reduce((sum, block) => sum + block.minutes, 0),
+    1
+  );
+  const recent = atlasInteraction.recentEquipmentSession;
+  const recentIsCurrent =
+    recent !== null &&
+    recent.equipment === atlasInteraction.heroEquipment &&
+    equipmentSessionSetup[recent.equipment].goal === sessionGoal &&
+    equipmentSessionSetup[recent.equipment].environment === sessionEnvironment;
+
   return (
     <section
       id="scene-session"
@@ -154,465 +311,416 @@ export function SessionScene({
     >
       <section id="session" className="session-section section-pad">
         <SectionTitle
-          title="세션 설계"
-          description="시간·장소·목표를 고르면 오늘의 컨디션에 맞춘 시작 구조를 제안합니다. 부담되면 15분 또는 더 쉬운 환경으로 바꿔도 됩니다."
+          title="루틴"
+          description="목표와 장소, 시간을 고르면 순서를 짜 줍니다. 하면서 바로 기록하세요."
         />
-        <div className={`checkin-card mode-${checkinRecommendation.mode}`}>
-          <div className="checkin-head">
-            <div>
-              <h3>
-                {checkinRecorded ? checkinRecommendation.title : "오늘 컨디션"}
-              </h3>
+        <div className="session-layout">
+          <div className="session-options">
+            <div
+              className="session-quick-starts"
+              role="group"
+              aria-label="빠른 오늘 세션 시작"
+            >
+              {sessionQuickStarts.map(preset => {
+                const isSelected =
+                  sessionGoal === preset.goal &&
+                  sessionEnvironment === preset.environment &&
+                  sessionDuration === preset.duration;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className={isSelected ? "is-current" : ""}
+                    aria-pressed={isSelected}
+                    onClick={() => onApplyQuickStart(preset)}
+                  >
+                    <b>{preset.label}</b>
+                    <small>{preset.detail}</small>
+                  </button>
+                );
+              })}
+            </div>
+            <ChoiceRow
+              label="목표"
+              options={(["all_round", "strength", "endurance"] as const).map(
+                value => ({ value, label: goalNames[value] })
+              )}
+              value={sessionGoal}
+              onChange={onChangeSessionGoal}
+            />
+            <ChoiceRow
+              label="장소"
+              options={(["home", "gym", "outdoor"] as const).map(value => ({
+                value,
+                label: environmentNames[value],
+              }))}
+              value={sessionEnvironment}
+              onChange={onChangeSessionEnvironment}
+            />
+            <ChoiceRow
+              label="시간"
+              options={([15, 30, 45] as const).map(value => ({
+                value,
+                label: `${value}분`,
+              }))}
+              value={sessionDuration}
+              onChange={onChangeSessionDuration}
+            />
+
+            <details className="session-fold checkin-card" ref={checkinRef}>
+              <summary>
+                <span>컨디션</span>
+                <b>
+                  {checkinRecorded
+                    ? checkinRecommendation.title
+                    : "아직 입력 안 함"}
+                </b>
+              </summary>
               <p>
                 {checkinRecorded
                   ? checkinRecommendation.guidance
-                  : "입력 전에는 아래 값이 기본값일 뿐이며, 오늘 상태로 기록되지 않습니다."}
+                  : "값을 움직이면 오늘 상태로 저장하고 세션 강도를 맞춥니다."}
               </p>
-            </div>
-            {checkinRecorded && (
-              <span>{checkinRecommendation.rpeAdjustment}</span>
-            )}
-          </div>
-          <div className="checkin-controls">
-            <label>
-              에너지 <b>{checkin.energy}/5</b>
-              <input
-                type="range"
-                min="1"
-                max="5"
-                value={checkin.energy}
-                onChange={event =>
-                  onChangeCheckin("energy", Number(event.target.value))
-                }
-              />
-            </label>
-            <label>
-              수면 <b>{checkin.sleep}/5</b>
-              <input
-                type="range"
-                min="1"
-                max="5"
-                value={checkin.sleep}
-                onChange={event =>
-                  onChangeCheckin("sleep", Number(event.target.value))
-                }
-              />
-            </label>
-            <label>
-              스트레스 <b>{checkin.stress}/5</b>
-              <input
-                type="range"
-                min="1"
-                max="5"
-                value={checkin.stress}
-                onChange={event =>
-                  onChangeCheckin("stress", Number(event.target.value))
-                }
-              />
-            </label>
-            <label>
-              통증·불편감 <b>{checkin.pain}/5</b>
-              <input
-                type="range"
-                min="1"
-                max="5"
-                value={checkin.pain}
-                onChange={event =>
-                  onChangeCheckin("pain", Number(event.target.value))
-                }
-              />
-            </label>
-          </div>
-        </div>
-        <section className="session-launcher" aria-label="빠른 오늘 세션 시작">
-          <div className="session-launcher-head">
-            <div>
-              <h3>빠른 시작</h3>
-            </div>
-            <p>
-              미리 정한 세 가지 시작점입니다. 선택 뒤에는 아래에서
-              목표·장소·시간을 자유롭게 조정할 수 있습니다.
-            </p>
-          </div>
-          <div className="session-quick-starts">
-            {sessionQuickStarts.map(preset => {
-              const isSelected =
-                sessionGoal === preset.goal &&
-                sessionEnvironment === preset.environment &&
-                sessionDuration === preset.duration;
-              return (
-                <button
-                  key={preset.id}
-                  className={isSelected ? "is-selected" : ""}
-                  aria-pressed={isSelected}
-                  onClick={() => onApplyQuickStart(preset)}
-                >
-                  <Timer size={19} />
-                  <span>{preset.label}</span>
-                  <small>{preset.detail}</small>
-                  <ArrowRight size={16} />
-                </button>
-              );
-            })}
-          </div>
-          <div className="session-current-state">
-            <span>현재 설계</span>
-            <b>
-              {sessionDuration}분 ·{" "}
-              {
-                { home: "집·매트", gym: "헬스장", outdoor: "야외·걷기" }[
-                  sessionEnvironment
-                ]
-              }{" "}
-              ·{" "}
-              {
-                {
-                  all_round: "전신 균형",
-                  strength: "기초 근력",
-                  endurance: "심폐 리듬",
-                }[sessionGoal]
-              }
-            </b>
-            <p>
-              <ShieldCheck size={15} /> {machineSessionIntensity.target}{" "}
-              {atlasInteraction.resistance}% · {machineSessionIntensity.label}{" "}
-              RPE {withJosa(String(machineSessionIntensity.rpe), "이")} 오늘
-              기록 기본값에 자동 반영됩니다.
-            </p>
-          </div>
-        </section>
-        <div className="session-builder">
-          <div className="session-options">
-            <p className="small-label">세부 조정</p>
-            <div className="session-choice-group">
-              <span>목표</span>
-              <div>
-                {(["all_round", "strength", "endurance"] as SessionGoal[]).map(
-                  item => (
-                    <button
-                      key={item}
-                      className={sessionGoal === item ? "is-selected" : ""}
-                      onClick={() => onChangeSessionGoal(item)}
-                    >
-                      {
-                        {
-                          all_round: "전신 균형",
-                          strength: "기초 근력",
-                          endurance: "심폐 리듬",
-                        }[item]
+              <div className="checkin-controls">
+                {(
+                  [
+                    ["energy", "에너지"],
+                    ["sleep", "수면"],
+                    ["stress", "스트레스"],
+                    ["pain", "통증·불편감"],
+                  ] as const
+                ).map(([field, label]) => (
+                  <label key={field}>
+                    <span>
+                      {label}{" "}
+                      <b>{checkinRecorded ? `${checkin[field]}/5` : "–"}</b>
+                    </span>
+                    <input
+                      type="range"
+                      min="1"
+                      max="5"
+                      step="0.5"
+                      value={checkin[field]}
+                      onChange={event =>
+                        onChangeCheckin(field, Number(event.target.value))
                       }
-                    </button>
-                  )
-                )}
-              </div>
-            </div>
-            <div className="session-choice-group">
-              <span>환경</span>
-              <div>
-                {(["home", "gym", "outdoor"] as SessionEnvironment[]).map(
-                  item => (
-                    <button
-                      key={item}
-                      className={
-                        sessionEnvironment === item ? "is-selected" : ""
-                      }
-                      onClick={() => onChangeSessionEnvironment(item)}
-                    >
-                      {
-                        {
-                          home: "집·매트",
-                          gym: "헬스장",
-                          outdoor: "야외·걷기",
-                        }[item]
-                      }
-                    </button>
-                  )
-                )}
-              </div>
-            </div>
-            <button
-              className="session-preference-button"
-              onClick={onApplySavedEnvironment}
-            >
-              저장 환경 적용 ·{" "}
-              {
-                { home: "집·매트", gym: "헬스장", outdoor: "야외·걷기" }[
-                  profileForm.preferredEnvironment
-                ]
-              }
-            </button>
-            <div className="session-choice-group">
-              <span>시간</span>
-              <div>
-                {([15, 30, 45] as SessionDuration[]).map(item => (
-                  <button
-                    key={item}
-                    className={sessionDuration === item ? "is-selected" : ""}
-                    onClick={() => onChangeSessionDuration(item)}
-                  >
-                    {item}분
-                  </button>
+                    />
+                  </label>
                 ))}
               </div>
-            </div>
-            <button
-              type="button"
-              className="session-guidance-toggle"
-              aria-expanded={sessionGuidanceOpen}
-              onClick={onToggleSessionGuidance}
-            >
-              {sessionGuidanceOpen
-                ? "조절 기준 접기"
-                : "피로·통증 조절 기준 보기"}
-            </button>
-            {sessionGuidanceOpen && (
-              <p className="session-local-note">
-                <ShieldCheck size={15} /> 피로·통증·수면 반응이 좋지 않으면
-                시간을 줄이거나 범위를 낮추세요.
-              </p>
+              <button
+                type="button"
+                className="session-guidance-toggle"
+                aria-expanded={sessionGuidanceOpen}
+                onClick={onToggleSessionGuidance}
+              >
+                {sessionGuidanceOpen
+                  ? "조절 기준 접기"
+                  : "피로·통증 조절 기준 보기"}
+              </button>
+              {sessionGuidanceOpen && (
+                <p>
+                  피로·통증·수면 반응이 좋지 않으면 시간을 줄이거나 움직이는
+                  범위를 좁히세요.
+                </p>
+              )}
+            </details>
+
+            <details className="session-fold">
+              <summary>
+                <span>기구·강도</span>
+                <b>
+                  {equipmentChosen
+                    ? `${equipmentNames[atlasInteraction.heroEquipment]} · `
+                    : ""}
+                  {machineSessionIntensity.label} · RPE{" "}
+                  {machineSessionIntensity.rpe}
+                </b>
+              </summary>
+              <ChoiceRow
+                label="기구"
+                groupLabel="장비 선택"
+                options={(["cable", "dumbbell", "treadmill"] as const).map(
+                  value => ({ value, label: equipmentNames[value] })
+                )}
+                value={equipmentChosen ? atlasInteraction.heroEquipment : null}
+                onChange={onChangeEquipment}
+              />
+              <label className="session-resistance">
+                <span>
+                  강도{" "}
+                  <b>
+                    {atlasInteraction.resistance}% ·{" "}
+                    {machineSessionIntensity.label} RPE{" "}
+                    {machineSessionIntensity.rpe}
+                  </b>
+                </span>
+                <input
+                  type="range"
+                  min={20}
+                  max={90}
+                  step={2}
+                  value={atlasInteraction.resistance}
+                  aria-label="세션 강도"
+                  onChange={event =>
+                    onChangeResistance(Number(event.target.value))
+                  }
+                />
+              </label>
+              <p>처음 적는 종목의 힘든 정도(RPE) 시작값으로 들어갑니다.</p>
+            </details>
+            {recent && !recentIsCurrent && (
+              <HeroRecentEquipmentResume
+                label={equipmentSessionSetup[recent.equipment].label}
+                resistance={recent.resistance}
+                onResume={onResumeRecentSession}
+              />
             )}
           </div>
+
           <article className="session-plan">
             <div className="session-plan-head">
-              <div>
-                <h3>{atlasSessionPlan.title}</h3>
-                <p>{atlasSessionPlan.summary}</p>
-              </div>
-              <span>{atlasSessionPlan.adjustment}</span>
+              <h3>{sessionPlan.title}</h3>
+              {checkinRecorded && <p>{sessionPlan.adjustment}</p>}
             </div>
-            <SessionComposition
-              blocks={atlasBlocks}
-              onOpenBlock={onOpenBlock}
-            />
+            <div
+              className="session-composition"
+              role="group"
+              aria-label="세션 구성 비중"
+            >
+              {sessionPlan.blocks.map((block, index) => (
+                <button
+                  key={block.label}
+                  type="button"
+                  style={{ flexGrow: Math.max(block.minutes, 1) }}
+                  onClick={() => onOpenBlock(index)}
+                  aria-label={`${block.label} 블록 상세 및 편집`}
+                >
+                  <i aria-hidden="true" />
+                  <span>
+                    {block.label}{" "}
+                    <b>
+                      {block.minutes}분
+                      <span className="sr-only">
+                        {" "}
+                        · {Math.round((block.minutes / totalMinutes) * 100)}%
+                      </span>
+                    </b>
+                  </span>
+                  <Pencil size={14} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
             <div className="session-blocks">
-              {atlasSessionPlan.blocks.map((block, index) => (
+              {sessionPlan.blocks.map(block => (
                 <div key={block.label} className="session-block">
-                  <span>0{index + 1}</span>
-                  <div>
-                    <p className="small-label">
-                      {block.label} · 약 {block.minutes}분
-                    </p>
-                    <ul className="session-movement-list">
-                      {parseSessionMovements(block.items).map(movement => (
-                        <li key={movement.primary}>
-                          <SessionMovementItem movement={movement} />
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <p className="small-label">
+                    {block.label} · 약 {block.minutes}분
+                  </p>
+                  <ul className="session-movement-list">
+                    {personalizeMovements(
+                      parseSessionMovements(block.items),
+                      recentExercises
+                    ).map((movement, index) => (
+                      <li key={`${index}-${movement.primary}`}>
+                        <SessionMovementItem
+                          movement={movement}
+                          loggable={isKnownExercise}
+                          lastFor={lastFor}
+                          doneToday={doneToday}
+                          onLog={onLogMovement}
+                          onOpenGuide={onOpenGuide}
+                        />
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               ))}
             </div>
             <div className="session-plan-actions">
               <button
-                className="session-save-button"
-                onClick={() =>
-                  onAddSessionToWeek(
-                    atlasSessionPlan,
-                    "오늘의 세션을 이번 주 계획에 추가했습니다."
-                  )
-                }
+                type="button"
+                className="outline-button"
+                onClick={onAddSessionToWeek}
               >
-                <CalendarDays size={16} /> 이번 주 계획에 추가
+                <CalendarPlus size={18} aria-hidden="true" /> 이번 주 계획에
+                추가
               </button>
-              <button className="session-log-button" onClick={onOpenSessionLog}>
-                <Plus size={16} /> 운동 기록 열기
+              <button
+                type="button"
+                className="dark-button"
+                onClick={onOpenSessionLog}
+              >
+                <Plus size={18} aria-hidden="true" /> 운동 기록 열기
               </button>
             </div>
-            <div className="session-safety">
-              <HeartPulse size={16} />
-              {atlasSessionPlan.safetyNote}
-            </div>
+            <p className="session-safety">
+              <HeartPulse size={16} aria-hidden="true" />
+              {sessionPlan.safetyNote}
+            </p>
           </article>
         </div>
       </section>
-      <WeeklyPlanPanel
-        plan={weeklyPlan}
-        insight={weeklyPlanInsight}
-        onGoal={onChangeWeeklyGoal}
-        onToggle={onToggleWeeklySession}
-        onStartLog={onStartPlanLog}
-        onAdd={() =>
-          onAddSessionToWeek(
-            sessionPlan,
-            "오늘의 설계 세션을 이번 주 계획에 추가했습니다."
-          )
-        }
-      />
-      <section id="program" className="program-section section-pad">
-        <SectionTitle
-          title="목표별 시작 프로그램"
-          description="목표를 고르면 보수적이고 점진적인 시작안을 제안합니다. 저장한 프로필과 오늘 체크인이 있으면 함께 반영합니다."
-        />
-        <div className="program-grid">
-          <div className="program-selector">
-            <p className="small-label">주요 목표</p>
-            <div className="goal-pills">
-              {(Object.keys(goalCopy) as Array<keyof typeof goalCopy>).map(
-                item => (
-                  <button
-                    key={item}
-                    onClick={() => onChangeGoal(item)}
-                    className={goal === item ? "is-selected" : ""}
-                  >
-                    {item}
-                  </button>
-                )
-              )}
-            </div>
-            <button className="profile-link" onClick={onOpenProfile}>
-              연령·체중·경험 수준 설정 <ArrowRight size={14} />
-            </button>
-            <button
-              className="profile-link preference-link"
-              onClick={onApplySavedPreferences}
-            >
-              저장한 선호 조건으로 탐색 <ArrowRight size={14} />
-            </button>
-            <div className="program-note">
-              <Sparkles size={18} />
-              <p>
-                <strong>권장 원칙</strong>
-                <br />
-                처음 2주간은 운동 전후 불편감·피로를 관찰하며 강도보다 일관성을
-                우선하세요.
-              </p>
-            </div>
-          </div>
-          <div className="program-card">
-            <div>
-              <h3>{plan.title}</h3>
-              <p className="program-meta">
-                {plan.sessionsPerWeek} · {plan.targetRpe}
-              </p>
-              <p>
-                {plan.note} {plan.personalizationNote}
-              </p>
-              <p className="profile-context">{plan.sexConsideration}</p>
-            </div>
-            <div className="program-exercise-list">
-              {plan.recommendations.map((name, index) => (
-                <div key={name}>
-                  <span>0{index + 1}</span>
-                  <b>{name}</b>
-                  <Check size={16} />
-                </div>
-              ))}
-            </div>
-            <button className="outline-button" onClick={onGoToExplore}>
-              운동 구성 살펴보기 <ArrowRight size={16} />
-            </button>
-          </div>
-        </div>
-      </section>
-    </section>
-  );
-}
 
-function WeeklyPlanPanel({
-  plan,
-  insight,
-  onGoal,
-  onToggle,
-  onStartLog,
-  onAdd,
-}: {
-  plan: WeeklyPlan;
-  insight: ReturnType<typeof getWeeklyPlanInsight>;
-  onGoal: (goal: WeeklyPlan["goal"]) => void;
-  onToggle: (sessionId: string) => void;
-  onStartLog: (session: WeeklyPlan["sessions"][number]) => void;
-  onAdd: () => void;
-}) {
-  const completion = insight.total
-    ? Math.round((insight.completed / insight.total) * 100)
-    : 0;
-  return (
-    <section className="weekly-plan-section section-pad">
-      <SectionTitle
-        title="이번 주 계획"
-        description="완료 체크는 이 브라우저에만 저장됩니다. 실제 운동 기록과는 구분해 두고, 컨디션이 낮은 날에는 미루거나 더 가볍게 바꿔도 됩니다."
-      />
-      <div className="weekly-plan-grid">
-        <aside className="weekly-summary">
-          <h3>
-            {insight.completed} / {insight.total} 세션
-          </h3>
-          <div
-            className="weekly-progress-track"
-            aria-label={`주간 계획 이행률 ${completion}%`}
-          >
-            <i style={{ width: `${completion}%` }} />
-          </div>
-          <p>{insight.label}</p>
-          <div className="weekly-goals">
-            {(
-              ["all_round", "strength", "endurance"] as WeeklyPlan["goal"][]
-            ).map(goal => (
-              <button
-                key={goal}
-                className={plan.goal === goal ? "is-selected" : ""}
-                onClick={() => onGoal(goal)}
-              >
-                {
-                  {
-                    all_round: "전신 균형",
-                    strength: "기초 근력",
-                    endurance: "심폐 리듬",
-                  }[goal]
-                }
-              </button>
-            ))}
-          </div>
-          <button className="weekly-add-button" onClick={onAdd}>
-            <Plus size={15} /> 오늘 설계 세션 추가
-          </button>
-          <small>
-            기록 연결 {insight.linkedRecords}건 · 직접 체크{" "}
-            {insight.manualChecks}건 · 이번 주 운동 기록{" "}
-            {insight.loggedThisWeek}개
-          </small>
-        </aside>
-        <div className="weekly-sessions">
-          {plan.sessions.map((session, index) => (
-            <article
+      <section
+        className="weekly-plan-section section-pad"
+        aria-label="이번 주 계획"
+      >
+        <div className="weekly-plan-head">
+          <h2>이번 주 계획</h2>
+          <p>
+            <b>
+              {weeklyPlanInsight.completed}/{weeklyPlanInsight.total}
+            </b>{" "}
+            완료
+          </p>
+        </div>
+        <div
+          className="weekly-progress-track"
+          role="img"
+          aria-label={`주간 계획 ${weeklyPlanInsight.total}개 중 ${weeklyPlanInsight.completed}개 완료`}
+        >
+          <i
+            style={{
+              width: `${
+                weeklyPlanInsight.total
+                  ? (weeklyPlanInsight.completed / weeklyPlanInsight.total) *
+                    100
+                  : 0
+              }%`,
+            }}
+          />
+        </div>
+        <p className="weekly-direction">{weeklyDirection}</p>
+        <ul className="weekly-sessions">
+          {weeklyPlan.sessions.map(session => (
+            <li
               key={session.id}
               className={session.completed ? "is-completed" : ""}
             >
               <button
+                type="button"
                 className="weekly-check"
-                onClick={() => onToggle(session.id)}
+                onClick={() => onToggleWeeklySession(session.id)}
                 aria-label={`${session.label} ${session.completed ? "완료 해제" : "완료 처리"}`}
                 aria-pressed={session.completed}
               >
-                {session.completed ? <Check size={15} /> : <span />}
+                <i aria-hidden="true">
+                  {session.completed && <Check size={16} strokeWidth={2.6} />}
+                </i>
               </button>
               <div>
-                <p className="small-label">
-                  0{index + 1} · {session.weekday}요일 · {session.duration}분
-                </p>
                 <h3>{session.label}</h3>
                 <p>
-                  {session.recordedAt
-                    ? "운동 기록과 연결되어 완료됨"
-                    : session.addedFromDesigner
-                      ? "세션 설계 도구에서 추가됨"
-                      : "목표별 시작 계획"}
+                  {session.weekday}요일 · {session.duration}분
+                  {session.recordedAt ? " · 운동 기록과 연결됨" : ""}
                 </p>
-                <button
-                  className="weekly-log-button"
-                  onClick={() => onStartLog(session)}
-                >
-                  {session.recordedAt
-                    ? "기록 다시 열기"
-                    : "이 계획으로 기록 시작"}
-                  <ArrowRight size={13} />
-                </button>
               </div>
-            </article>
+              <button
+                type="button"
+                className="weekly-log-button"
+                onClick={() => onStartPlanLog(session)}
+                aria-label={`${session.label} ${session.recordedAt ? "한 번 더 기록" : "기록하기"}`}
+              >
+                기록
+              </button>
+            </li>
           ))}
+        </ul>
+        <div className="weekly-plan-foot">
+          <ChoiceRow
+            label="목표"
+            groupLabel="이번 주 운동 목표"
+            options={[
+              { value: "all_round" as const, label: "전신" },
+              { value: "strength" as const, label: "근력" },
+              { value: "endurance" as const, label: "심폐" },
+            ]}
+            value={weeklyPlan.goal}
+            onChange={onChangeWeeklyGoal}
+          />
+          <p>
+            목표를 바꾸면 아직 안 한 세션과 위의 루틴이 함께 바뀝니다. 완료한
+            세션은 그대로 둡니다.
+          </p>
         </div>
-      </div>
+        {recoverySignal && (
+          <div className="weekly-recovery">
+            <p aria-label="주간 회복 추세 신호">{recoverySignal}</p>
+            <ol aria-label="주간 회복 날짜별 추세">
+              {[...recoveryHistory].reverse().map((record, index) => (
+                <li
+                  key={`${record.completedAt ?? record.completedOn}-${index}`}
+                >
+                  <span>{record.completedOn.slice(5).replace("-", ".")}</span>
+                  <b>
+                    {record.reflection === "lighter"
+                      ? "↑ 가벼워짐"
+                      : record.reflection === "pause"
+                        ? "쉬어가기"
+                        : record.reflection === "same"
+                          ? "비슷함"
+                          : "체감 없음"}
+                  </b>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </section>
+
+      <section id="program" className="program-section section-pad">
+        <div className="program-head">
+          <h2>목표별 시작 종목</h2>
+          <button type="button" className="text-button" onClick={onOpenProfile}>
+            나이·체중·경험 설정 <ArrowRight size={14} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="program-card">
+          <div className="goal-pills" role="group" aria-label="프로그램 목표">
+            {(Object.keys(goalCopy) as Array<keyof typeof goalCopy>).map(
+              item => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => onChangeGoal(item)}
+                  aria-pressed={goal === item}
+                  className={goal === item ? "is-selected" : ""}
+                >
+                  {item}
+                </button>
+              )
+            )}
+          </div>
+          <p className="program-meta">
+            <b>
+              {plan.sessionsPerWeek} · {plan.targetRpe}
+            </b>{" "}
+            {plan.note} {plan.personalizationNote}
+          </p>
+          <ul className="program-exercise-list">
+            {plan.recommendations.map(name => {
+              const last = lastFor(name);
+              return (
+                <li key={name}>
+                  {isKnownExercise(name) ? (
+                    <button type="button" onClick={() => onOpenGuide(name)}>
+                      <b>{name}</b>
+                      <span>
+                        {last ? `지난번 ${doseText(last)}` : "자세 보기"}
+                      </span>
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <b>{name}</b>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="profile-context">{plan.sexConsideration}</p>
+        </div>
+      </section>
     </section>
   );
 }

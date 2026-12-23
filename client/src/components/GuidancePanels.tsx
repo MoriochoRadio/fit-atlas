@@ -16,6 +16,7 @@ import type {
 } from "@/lib/recoveryPathways";
 import {
   getSeatedRecoveryAdjustment,
+  seatedExploreNames,
   seatedRecoveryRoutines,
   seatedRecoveryStopSignals,
   type RecoveryContext,
@@ -75,9 +76,7 @@ export function RecoveryStageGrid({ stages }: { stages: RecoveryStageGuide }) {
           key={label}
           data-recovery-stage={String(index + 1).padStart(2, "0")}
         >
-          <p className="small-label">
-            {String(index + 1).padStart(2, "0")} / {label}
-          </p>
+          <p className="small-label">{label}</p>
           <ul>
             {steps.map(step => (
               <li key={step}>{step}</li>
@@ -275,7 +274,7 @@ function RecoveryHistoryTimeline({
     <section className="recovery-history" aria-label="최근 회복 수행 기록">
       <div className="recovery-history-heading">
         <div>
-          <h4>최근 회복 기록</h4>
+          <h3>최근 회복 기록</h3>
           <p>이 브라우저에 저장된 최근 {history.length}회입니다.</p>
         </div>
         <div className="recovery-history-actions">
@@ -609,54 +608,104 @@ export function SeatedRecoveryPanel({
     });
   return (
     <section className="seated-recovery" aria-label="장시간 앉기 뒤 회복 루틴">
-      <div className="seated-recovery-heading">
-        <div>
-          <h3>오래 앉은 뒤, 작게 움직이며 다시 시작하세요.</h3>
-          <p>
-            자세 하나를 완벽하게 고정하려 하기보다, 작업 환경을 조정하고 같은
-            자세를 잠시 바꾸는 일반 교육용 흐름입니다.
-          </p>
+      <div className="seated-recovery-bar">
+        <div
+          className="seated-recovery-duration"
+          role="group"
+          aria-label="앉은 자세 회복 루틴 시간 선택"
+        >
+          {([5, 10] as SeatedRecoveryDuration[]).map(item => (
+            <button
+              key={item}
+              className={duration === item ? "is-selected" : ""}
+              aria-pressed={duration === item}
+              onClick={() => onDuration(item)}
+            >
+              {item}분
+            </button>
+          ))}
         </div>
-        <ShieldCheck size={21} />
-      </div>
-      <div
-        className="seated-recovery-duration"
-        role="group"
-        aria-label="앉은 자세 회복 루틴 시간 선택"
-      >
-        {([5, 10] as SeatedRecoveryDuration[]).map(item => (
-          <button
-            key={item}
-            className={duration === item ? "is-selected" : ""}
-            aria-pressed={duration === item}
-            onClick={() => onDuration(item)}
-          >
-            {item}분
+        <div className="recovery-favorite-actions" aria-live="polite">
+          <button type="button" onClick={saveCurrentRoutine}>
+            <Star size={15} /> 현재 {duration}분 루틴 저장
           </button>
-        ))}
+          {savedDuration !== null && savedDuration !== duration && (
+            <button
+              type="button"
+              className="recovery-favorite-resume"
+              onClick={() => onDuration(savedDuration)}
+            >
+              <ArrowRight size={15} /> 저장한 {savedDuration}분 루틴 불러오기
+            </button>
+          )}
+          {savedDuration === duration && (
+            <p>
+              <Star size={14} /> 이 {duration}분 루틴을 저장했습니다.
+            </p>
+          )}
+        </div>
       </div>
-      <div className="recovery-favorite-actions" aria-live="polite">
-        <button type="button" onClick={saveCurrentRoutine}>
-          <Star size={15} /> 현재 {duration}분 루틴 저장
-        </button>
-        {savedDuration !== null && savedDuration !== duration && (
-          <button
-            type="button"
-            className="recovery-favorite-resume"
-            onClick={() => onDuration(savedDuration)}
-          >
-            <ArrowRight size={15} /> 저장한 {savedDuration}분 루틴 불러오기
+      <div className="seated-recovery-grid">
+        <article className="seated-routine">
+          <h3>{routine.title}</h3>
+          <p>{routine.summary}</p>
+          <ol>
+            {routine.blocks.map((block, index) => (
+              <li key={block.label}>
+                <span>0{index + 1}</span>
+                <div>
+                  <b>
+                    {block.label} · {block.minutes}
+                  </b>
+                  <ul>
+                    {block.items.map(item => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </article>
+        <aside className={`seated-adjustment mode-${recommendation.mode}`}>
+          <p className="small-label">오늘의 조절</p>
+          <h3>{adjustment.label}</h3>
+          <p>{adjustment.guidance}</p>
+          <button className="outline-button" onClick={onBuildSession}>
+            15분 가벼운 세션 설계 <ArrowRight size={15} />
           </button>
-        )}
-        {savedDuration === duration && (
-          <p>
-            <Star size={14} /> 이 {duration}분 루틴을 저장했습니다.
-          </p>
-        )}
+          <div className="seated-stop">
+            <ShieldCheck size={15} />
+            <div>
+              <b>멈추고 평가가 필요한 신호</b>
+              <ul>
+                {seatedRecoveryStopSignals.map(signal => (
+                  <li key={signal}>{signal}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <a
+            className="seated-source"
+            href="https://www.cdc.gov/niosh/ergonomics/about/index.html"
+            target="_blank"
+            rel="noreferrer"
+          >
+            CDC/NIOSH 작업 인체공학 참고 <ArrowRight size={13} />
+          </a>
+          <div className="seated-explore">
+            <p className="small-label">관련 동작</p>
+            {routine.exploreExerciseIds.map(id => (
+              <button key={id} onClick={() => onExplore(id)}>
+                {seatedExploreNames[id]} <ArrowRight size={14} />
+              </button>
+            ))}
+          </div>
+        </aside>
       </div>
       <div className="recovery-reflection" aria-live="polite">
         <div>
-          <h4>루틴을 마친 뒤, 몸의 반응은 어땠나요?</h4>
+          <h3>루틴을 마친 뒤, 몸의 반응은 어땠나요?</h3>
           <p>짧은 체감만 남겨 다음 회복 선택에 참고하세요.</p>
         </div>
         {!completedRecord ? (
@@ -719,64 +768,6 @@ export function SeatedRecoveryPanel({
         onDelete={deleteRecord}
         onClear={clearRecoveryHistory}
       />
-      <div className="seated-recovery-grid">
-        <article className="seated-routine">
-          <h4>{routine.title}</h4>
-          <p>{routine.summary}</p>
-          <ol>
-            {routine.blocks.map((block, index) => (
-              <li key={block.label}>
-                <span>0{index + 1}</span>
-                <div>
-                  <b>
-                    {block.label} · {block.minutes}
-                  </b>
-                  <ul>
-                    {block.items.map(item => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </article>
-        <aside className={`seated-adjustment mode-${recommendation.mode}`}>
-          <p className="small-label">오늘의 조절</p>
-          <h4>{adjustment.label}</h4>
-          <p>{adjustment.guidance}</p>
-          <button className="outline-button" onClick={onBuildSession}>
-            15분 가벼운 세션 설계 <ArrowRight size={15} />
-          </button>
-          <div className="seated-stop">
-            <ShieldCheck size={15} />
-            <div>
-              <b>멈추고 평가가 필요한 신호</b>
-              <ul>
-                {seatedRecoveryStopSignals.map(signal => (
-                  <li key={signal}>{signal}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <a
-            className="seated-source"
-            href="https://www.cdc.gov/niosh/ergonomics/about/index.html"
-            target="_blank"
-            rel="noreferrer"
-          >
-            CDC/NIOSH 작업 인체공학 참고 <ArrowRight size={13} />
-          </a>
-          <div className="seated-explore">
-            <p className="small-label">관련 동작</p>
-            {routine.exploreExerciseIds.map((id, index) => (
-              <button key={id} onClick={() => onExplore(id)}>
-                0{index + 1} · 관련 동작 탐색 <ArrowRight size={14} />
-              </button>
-            ))}
-          </div>
-        </aside>
-      </div>
     </section>
   );
 }

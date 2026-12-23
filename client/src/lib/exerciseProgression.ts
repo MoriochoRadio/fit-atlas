@@ -1,5 +1,17 @@
 import { withJosa } from "./josa";
-import type { TrainingLog } from "./trainingMetrics";
+import { getDistanceKm, type TrainingLog } from "./trainingMetrics";
+
+export type ProgressionMeasure = "load" | "distance" | "minutes" | "reps";
+
+export const measureInfo: Record<
+  ProgressionMeasure,
+  { label: string; unit: string }
+> = {
+  load: { label: "중량", unit: "kg" },
+  distance: { label: "거리", unit: "km" },
+  minutes: { label: "시간", unit: "분" },
+  reps: { label: "총 반복", unit: "회" },
+};
 
 export type ProgressionPoint = {
   date: string;
@@ -9,6 +21,7 @@ export type ProgressionPoint = {
   reps: number;
   sets: number;
   minutes: number;
+  distanceKm: number;
 };
 
 export type ExerciseProgression = {
@@ -17,9 +30,12 @@ export type ExerciseProgression = {
   points: ProgressionPoint[];
   first: ProgressionPoint;
   latest: ProgressionPoint;
-  /** 비교 기준이 되는 값. 중량을 쓰면 중량, 맨몸이면 총 반복 수. */
-  measure: "load" | "reps";
+  /** 가장 높았던 날. 같은 값이면 먼저 해낸 날을 남긴다. */
+  best: { value: number; date: string };
+  /** 비교 기준이 되는 값. 중량을 쓰면 중량, 달리기는 거리나 시간, 맨몸이면 총 반복 수. */
+  measure: ProgressionMeasure;
   measureLabel: string;
+  unit: string;
   change: number;
   direction: "올라감" | "유지" | "내려감";
   summary: string;
@@ -33,7 +49,30 @@ function toPoint(log: TrainingLog): ProgressionPoint {
     reps: log.reps,
     sets: log.sets,
     minutes: log.minutes,
+    distanceKm: Math.round(getDistanceKm(log) * 100) / 100,
   };
+}
+
+/**
+ * 이 종목을 무엇으로 견줄지. 러닝처럼 세트가 뜻이 없는 종목을 반복 수로 견주면
+ * 최고 기록이 언제나 "1회"가 된다.
+ */
+function measureFor(points: ProgressionPoint[]): ProgressionMeasure {
+  if (points.some(point => point.load > 0)) return "load";
+  if (points.some(point => point.distanceKm > 0)) return "distance";
+  if (points.every(point => point.sets <= 1 && point.reps <= 1))
+    return "minutes";
+  return "reps";
+}
+
+export function progressionValue(
+  point: ProgressionPoint,
+  measure: ProgressionMeasure
+) {
+  if (measure === "load") return point.load;
+  if (measure === "distance") return point.distanceKm;
+  if (measure === "minutes") return point.minutes;
+  return point.sets * point.reps;
 }
 
 /**
@@ -54,15 +93,19 @@ export function getExerciseProgression(
 
   const first = points[0];
   const latest = points[points.length - 1];
-  const usesLoad = points.some(point => point.load > 0);
-  const measure = usesLoad ? "load" : "reps";
-  const measureLabel = usesLoad ? "중량" : "총 반복";
-  const valueOf = (point: ProgressionPoint) =>
-    usesLoad ? point.load : point.sets * point.reps;
+  const measure = measureFor(points);
+  const { label: measureLabel, unit } = measureInfo[measure];
+  const valueOf = (point: ProgressionPoint) => progressionValue(point, measure);
+  const best = points.reduce(
+    (top, point) =>
+      valueOf(point) > top.value
+        ? { value: valueOf(point), date: point.date }
+        : top,
+    { value: valueOf(first), date: first.date }
+  );
 
-  const change = valueOf(latest) - valueOf(first);
+  const change = Math.round((valueOf(latest) - valueOf(first)) * 100) / 100;
   const direction = change > 0 ? "올라감" : change < 0 ? "내려감" : "유지";
-  const unit = usesLoad ? "kg" : "회";
   const summary =
     change === 0
       ? `${first.date}부터 ${measureLabel} ${withJosa(`${valueOf(latest)}${unit}`, "을")} 유지했습니다.`
@@ -74,8 +117,10 @@ export function getExerciseProgression(
     points,
     first,
     latest,
+    best,
     measure,
     measureLabel,
+    unit,
     change,
     direction,
     summary,

@@ -274,7 +274,7 @@ export function addRomAlternativeToWeeklyPlan(
   if (current.sessions.some(session => session.id === id)) return current;
   const next: WeeklyPlanSession = {
     id,
-    label: `오늘의 ROM 조절 · ${exerciseName}`,
+    label: `오늘의 범위 조절 · ${exerciseName}`,
     weekday: today,
     goal: "all_round",
     environment: "home",

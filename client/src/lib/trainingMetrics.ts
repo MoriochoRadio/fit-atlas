@@ -51,34 +51,6 @@ export function getTotalMinutes(logs: TrainingLog[]) {
   return logs.reduce((sum, log) => sum + log.minutes, 0);
 }
 
-export type PersonalRecord = {
-  /** 중량을 쓰는 종목은 최고 중량, 맨몸 종목은 한 세션 최다 반복. */
-  measure: "load" | "reps";
-  value: number;
-};
-
-/**
- * 맨몸 운동은 중량이 0이라 최고 중량만 보면 "푸시업 0 kg"처럼 뜻 없는 값이 남는다.
- * 이 앱은 집·맨몸 운동을 크게 다루므로, 중량을 한 번도 쓰지 않은 종목은
- * 총 반복(세트 × 횟수)으로 최고 기록을 잡는다.
- */
-export function getPersonalRecords(logs: TrainingLog[]) {
-  const records: Record<string, PersonalRecord> = {};
-  const usesLoad = new Set(
-    logs.filter(log => log.load > 0).map(log => log.exercise)
-  );
-  for (const log of logs) {
-    const measure: PersonalRecord["measure"] = usesLoad.has(log.exercise)
-      ? "load"
-      : "reps";
-    const value = measure === "load" ? log.load : log.sets * log.reps;
-    const current = records[log.exercise];
-    if (!current || current.measure !== measure || value > current.value)
-      records[log.exercise] = { measure, value };
-  }
-  return records;
-}
-
 export function getWeeklyVolume(
   logs: TrainingLog[],
   referenceDate = new Date()
@@ -135,7 +107,10 @@ export function getFourWeekTrends(
         log.date >= toLocalDateKey(start) && log.date <= toLocalDateKey(end)
     );
     return {
-      label: `${index + 1}주`,
+      label:
+        index === 3
+          ? "최근 7일"
+          : `${start.getMonth() + 1}.${start.getDate()}~`,
       minutes: selected.reduce((sum, log) => sum + log.minutes, 0),
       distanceKm:
         Math.round(

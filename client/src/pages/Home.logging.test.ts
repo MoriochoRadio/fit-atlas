@@ -41,13 +41,16 @@ function openTrainingLog() {
   fireEvent.click(within(topbar).getByRole("button", { name: /운동 기록/ }));
 }
 
-function fieldValue(label: string) {
+function field(label: string) {
   const form = document.querySelector(".log-form") as HTMLElement;
-  const field = [...form.querySelectorAll("label")].find(item =>
+  const match = [...form.querySelectorAll("label")].find(item =>
     item.textContent?.trim().startsWith(label)
   );
-  return (field?.querySelector("input, select") as HTMLInputElement | null)
-    ?.value;
+  return match?.control as HTMLInputElement | null | undefined;
+}
+
+function fieldValue(label: string) {
+  return field(label)?.value;
 }
 
 describe("Home training log entry", () => {
@@ -115,10 +118,7 @@ describe("Home training log entry", () => {
       "8월 24일 기록과 같은 구성입니다."
     );
 
-    const form = document.querySelector(".log-form") as HTMLElement;
-    const loadField = [...form.querySelectorAll("label")]
-      .find(item => item.textContent?.trim().startsWith("중량"))
-      ?.querySelector("input") as HTMLInputElement;
+    const loadField = field("중량") as HTMLInputElement;
     fireEvent.change(loadField, { target: { value: "65" } });
 
     expect(document.querySelector(".log-change-hint")?.textContent).toContain(

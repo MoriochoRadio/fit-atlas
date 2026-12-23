@@ -14,7 +14,7 @@ export function getRomRecommendation(
 ): RomRecommendation {
   if (presentation.rom === "작음")
     return {
-      title: "작은 ROM · 안정부터 확인",
+      title: "작은 범위 · 안정부터 확인",
       intro: `${presentation.jointFocus} 중심축을 흔들지 않고, 작은 범위에서 편안한 리듬을 찾는 선택입니다.`,
       stretch: [
         "호흡을 내쉬며 관절 주변의 긴장을 가볍게 풀고, 통증 없는 범위에서 3~5회만 움직입니다.",
@@ -35,7 +35,7 @@ export function getRomRecommendation(
     };
   if (presentation.rom === "큼")
     return {
-      title: "큰 ROM · 범위보다 제어",
+      title: "큰 범위 · 범위보다 제어",
       intro: `${withJosa(presentation.jointFocus, "이")} 넓게 움직이는 패턴입니다. 가장 깊은 지점보다 안정적으로 돌아올 수 있는 범위를 우선합니다.`,
       stretch: [
         "가벼운 반복으로 관절을 데운 뒤, 매 반복에서 호흡이 유지되는 지점까지만 천천히 넓힙니다.",
@@ -55,7 +55,7 @@ export function getRomRecommendation(
         "반동으로 범위를 만들지 마세요. 관절 통증이나 정렬 붕괴가 나타나면 즉시 작은 범위로 낮추거나 중단하세요.",
     };
   return {
-    title: "보통 ROM · 편안한 경로 유지",
+    title: "보통 범위 · 편안한 경로 유지",
     intro: `${presentation.jointFocus}의 자연스러운 움직임 경로를 따라, 속도보다 일관된 제어를 연습하는 선택입니다.`,
     stretch: [
       "첫 1~2회는 낮은 저항으로 움직이며 좌우 차이·호흡·불편감을 확인합니다.",

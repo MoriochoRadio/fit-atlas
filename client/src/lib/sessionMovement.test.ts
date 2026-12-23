@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseSessionMovement, parseSessionMovements } from "./sessionMovement";
+import {
+  fromEditableLines,
+  toEditableLines,
+  parseSessionMovement,
+  parseSessionMovements,
+  personalizeMovements,
+} from "./sessionMovement";
 import { buildSession } from "./sessionBuilder";
 
 describe("parseSessionMovement", () => {
@@ -45,6 +51,48 @@ describe("parseSessionMovement", () => {
   });
 });
 
+describe("카탈로그 이름으로 읽기", () => {
+  it("강도 꼬리표 '이지'를 떼어 카탈로그 이름과 맞춘다", () => {
+    expect(
+      parseSessionMovement("스미스 머신 RDL 이지 또는 레그 프레스 · 2–3세트")
+    ).toEqual({
+      primary: "스미스 머신 RDL",
+      alternatives: ["레그 프레스"],
+      dose: "2–3세트",
+    });
+  });
+
+  it("컨디션이 낮은 날의 꼬리말이 붙어도 수행량을 잃지 않는다", () => {
+    const movement = parseSessionMovement(
+      "케이블 하이 로우 이지 또는 케이블 리버스 컬 이지 · 2세트 · 평소보다 가볍게"
+    );
+    expect(movement.dose).toBe("2세트");
+    expect(movement.alternatives).toEqual(["케이블 리버스 컬"]);
+  });
+});
+
+describe("personalizeMovements", () => {
+  const movements = parseSessionMovements([
+    "스미스 머신 박스 스쿼트 이지 또는 레그 프레스 또는 핵 스쿼트 머신 이지 · 2세트",
+    "스미스 머신 RDL 이지 또는 레그 프레스 · 2세트",
+  ]);
+
+  it("기록해 본 종목을 앞에 세우고 나머지는 대체 운동에 남긴다", () => {
+    const [first] = personalizeMovements(movements, ["핵 스쿼트 머신"]);
+    expect(first.primary).toBe("핵 스쿼트 머신");
+    expect(first.alternatives).toEqual([
+      "스미스 머신 박스 스쿼트",
+      "레그 프레스",
+    ]);
+  });
+
+  it("기록이 없으면 알려진 종목을 고르되 한 세션에 두 번 세우지 않는다", () => {
+    expect(
+      personalizeMovements(movements, []).map(item => item.primary)
+    ).toEqual(["레그 프레스", "스미스 머신 RDL"]);
+  });
+});
+
 describe("session plans read as one movement per line", () => {
   const environments = ["home", "gym", "outdoor"] as const;
   const goals = ["strength", "endurance", "all_round"] as const;
@@ -81,5 +129,31 @@ describe("session plans read as one movement per line", () => {
       0
     );
     expect(totalCandidates).toBeGreaterThan(movements.length);
+  });
+});
+
+describe("순서 고치기", () => {
+  const items = [
+    "월 싯 이지 또는 레그 프레스 또는 스텝업 · 2세트",
+    "편안한 호흡 · 1분",
+  ];
+
+  it("한 줄에 한 종목만, 화면에 보이는 이름과 수행량으로 채운다", () => {
+    expect(toEditableLines(items, [])).toEqual([
+      "레그 프레스 · 2세트",
+      "편안한 호흡 · 1분",
+    ]);
+    // 내가 해 본 종목이 있으면 화면과 똑같이 그 이름이 나온다.
+    expect(toEditableLines(items, ["스텝업"])[0]).toBe("스텝업 · 2세트");
+  });
+
+  it("고친 줄만 바뀌고, 손대지 않은 줄은 순서를 바꿔도 후보를 지킨다", () => {
+    expect(
+      fromEditableLines(
+        ["편안한 호흡 · 3분", "레그 프레스 · 2세트", "버드 독"],
+        items,
+        []
+      )
+    ).toEqual(["편안한 호흡 · 3분", items[0], "버드 독"]);
   });
 });

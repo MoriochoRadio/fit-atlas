@@ -224,7 +224,7 @@ describe("local backup format", () => {
       JSON.stringify({ soundEnabled: "yes", lastScene: "unknown" })
     );
     expect(readSceneExperiencePreferences()).toEqual({
-      soundEnabled: true,
+      soundEnabled: false,
       lastScene: "home",
     });
     storage.setItem(

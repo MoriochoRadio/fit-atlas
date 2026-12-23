@@ -13,15 +13,18 @@ import { wellnessCards } from "@/lib/catalogContent";
 import { lifeStageGuides, startChecklist } from "@/lib/lifeStageGuidance";
 import { lowNoiseCircuitTemplates } from "@/lib/lowNoiseCircuits";
 import { wellnessDetails } from "@/lib/wellnessDetails";
+import type { WellnessTab } from "./WorkdayRecoveryScene";
 
-/** 이 장면은 정적인 교육 자료만 담는다. Home 의 상태를 읽지 않는다. */
-export function WellnessScene() {
+/** 이 장면은 정적인 교육 자료만 담는다. 어느 묶음을 보일지만 밖에서 받는다. */
+export function WellnessScene({ tab }: { tab: WellnessTab }) {
+  const panel = (id: WellnessTab, className: string) =>
+    `wellness-panel ${className} section-pad${tab === id ? " is-shown" : ""}`;
   return (
     <section className="scene-view scene-view-wellness">
-      <section id="wellness" className="wellness-section section-pad">
+      <section id="wellness" className={panel("wellness", "wellness-section")}>
         <SectionTitle
-          title="웰니스"
-          description="영양, 수면, 열 노출은 운동을 대체하는 비법이 아니라, 일관된 훈련을 지지하는 생활 습관의 일부로 다룹니다."
+          title="생활 습관"
+          description="영양·수면·사우나처럼 운동을 이어 가게 돕는 습관입니다. 운동을 대신하지는 않습니다."
         />
         <div className="wellness-grid">
           {wellnessCards.map((card, index) => (
@@ -30,10 +33,13 @@ export function WellnessScene() {
         </div>
       </section>
 
-      <section id="cardio-intervals" className="interval-section section-pad">
+      <section
+        id="cardio-intervals"
+        className={panel("cardio-intervals", "interval-section")}
+      >
         <SectionTitle
           title="종목별 인터벌·호흡"
-          description="모든 템플릿은 입문·회복 우선의 출발점입니다. 말하기 검사와 RPE가 계획보다 우선하며, 통증·어지러움·비정상적 숨참은 중단 신호입니다."
+          description="입문자 기준입니다. 말하기 어려울 만큼 숨차면 줄이고, 통증이나 어지러움이 있으면 멈추세요."
         />
         <div className="interval-grid">
           {aerobicIntervalTemplates.map(template => (
@@ -64,10 +70,13 @@ export function WellnessScene() {
         </div>
       </section>
 
-      <section id="quiet-circuits" className="interval-section section-pad">
+      <section
+        id="quiet-circuits"
+        className={panel("quiet-circuits", "interval-section")}
+      >
         <SectionTitle
           title="저충격·저소음 서킷"
-          description="아파트·공유 주거 환경을 고려한 무점프 전신 서킷입니다. 발소리·호흡·자세 중 하나라도 통제되지 않으면 보폭·반복·라운드를 먼저 줄이세요."
+          description="뛰지 않는 전신 운동이라 아파트에서도 할 수 있습니다. 발소리가 커지면 보폭과 횟수를 먼저 줄이세요."
         />
         <div className="interval-grid">
           {lowNoiseCircuitTemplates.map(template => (
@@ -98,9 +107,12 @@ export function WellnessScene() {
         </div>
       </section>
 
-      <section id="start-safely" className="life-stage-section section-pad">
+      <section
+        id="start-safely"
+        className={panel("start-safely", "life-stage-section")}
+      >
         <SectionTitle
-          title="생애 단계별 시작 조건"
+          title="시작 전 확인"
           description="이 안내는 개인 진단·치료·운동 처방이 아닌 일반 정보입니다. 임신·산후 상태, 질환, 수술·부상 이력 또는 새 증상은 의료진의 안내를 우선하세요."
         />
         <div className="start-checklist">
@@ -177,9 +189,6 @@ function WellnessCard({
     <article
       className={`wellness-card tone-${card.tone}${expanded ? " is-expanded" : ""}`}
     >
-      <span className="wellness-index">
-        {String(index + 1).padStart(2, "0")}
-      </span>
       <h3>{card.title}</h3>
       <p>{card.text}</p>
       {expanded && (

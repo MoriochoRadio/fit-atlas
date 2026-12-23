@@ -24,6 +24,7 @@ import { toLocalDateKey } from "./localDate";
 import { renamedExerciseNames } from "./catalogRenames";
 
 const LOGS_KEY = "fit-atlas-logs";
+const UNREADABLE_LOGS_KEY = "fit-atlas-logs-unreadable";
 const PROFILE_KEY = "fit-atlas-profile";
 const CHECKIN_KEY = "fit-atlas-daily-checkin";
 const WEEKLY_PLAN_KEY = "fit-atlas-weekly-plan";
@@ -79,7 +80,7 @@ export type SceneExperiencePreferences = {
   lastScene: CinematicScenePreference;
 };
 export const defaultSceneExperiencePreferences: SceneExperiencePreferences = {
-  soundEnabled: true,
+  soundEnabled: false,
   lastScene: "home",
 };
 
@@ -165,15 +166,37 @@ function readTrainingLogList(value: unknown): TrainingLog[] {
   });
 }
 
+/**
+ * 앱은 열릴 때 읽은 기록을 곧바로 다시 저장한다. 그래서 저장값이 깨져 일부라도
+ * 읽지 못하면, 그 자리에서 원래 글자가 새 값으로 덮여 되살릴 길이 없어졌다.
+ * 한 건이라도 빠졌으면 원본을 옆 자리에 남겨 둔다.
+ */
 export function readTrainingLogs(): TrainingLog[] {
+  let raw: string | null = null;
   try {
-    return readTrainingLogList(
-      JSON.parse(window.localStorage.getItem(LOGS_KEY) ?? "[]")
-    );
+    raw = window.localStorage.getItem(LOGS_KEY);
+    if (raw === null) return [];
+    const parsed: unknown = JSON.parse(raw);
+    const logs = readTrainingLogList(parsed);
+    if (!Array.isArray(parsed) || logs.length < parsed.length)
+      keepUnreadableLogs(raw);
+    return logs;
   } catch {
+    if (raw) keepUnreadableLogs(raw);
     return [];
   }
 }
+
+function keepUnreadableLogs(raw: string) {
+  try {
+    window.localStorage.setItem(UNREADABLE_LOGS_KEY, raw);
+  } catch {
+    // 저장 공간이 없으면 남길 수 없다. 읽은 기록까지 막지는 않는다.
+  }
+}
+
+/** 다른 탭이 기록을 바꿨을 때 storage 이벤트를 가려내기 위해 쓴다. */
+export const isTrainingLogsKey = (key: string | null) => key === LOGS_KEY;
 
 export function saveTrainingLogs(logs: TrainingLog[]) {
   return persistLocalValue(LOGS_KEY, logs);
