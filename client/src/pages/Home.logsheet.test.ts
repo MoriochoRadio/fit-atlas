@@ -61,7 +61,7 @@ const openFromNext = (name: string) =>
 describe("기록 시트", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-23T18:00:00+09:00"));
+    vi.setSystemTime(new Date("2026-12-23T18:00:00"));
     vi.mocked(toast.success).mockClear();
     window.localStorage.clear();
     window.history.replaceState(null, "", "#top");
@@ -271,7 +271,7 @@ describe("기록 시트", () => {
   it("앱을 켜 둔 채 자정을 넘기면 다시 볼 때 오늘 날짜로 적는다", () => {
     seed(squat);
     render(createElement(Home));
-    vi.setSystemTime(new Date("2026-12-24T07:00:00+09:00"));
+    vi.setSystemTime(new Date("2026-12-24T07:00:00"));
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"));
       window.dispatchEvent(new Event("focus"));
